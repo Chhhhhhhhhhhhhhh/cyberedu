@@ -346,6 +346,8 @@ function toggleMobileCatalog() {
 function initNavigationMenu() {
   document.addEventListener('pointerdown', event => {
     if (!event.target.closest('#topnav')) closeNavigationMenu();
+    const options = document.querySelector('#hub-reading-options details[open]');
+    if (options && !options.contains(event.target)) options.open = false;
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
@@ -869,15 +871,14 @@ function updateLessonStatus() {
   const quiz = userProgress.quizProgress[key];
   const read = getSectionDone(key);
   const passed = progressSchema.quizPassed(userProgress, key);
-  el.replaceChildren();
-  const items = [t(read ? 'learning.read' : 'learning.unread'),
-    passed ? t('learning.quizPassed') : t('learning.quizCount', {n: quiz?.passed.length || 0})];
-  if (BEGINNER_LESSONS.includes(key)) items.push(t(userProgress.exercisePassed.includes(key) ? 'learning.taskPassed' : 'learning.taskPending'));
-  items.forEach(label => {
-    const span = document.createElement('span');
-    span.textContent = label;
-    el.appendChild(span);
-  });
+  const items = [];
+  if (read) items.push(t('learning.read'));
+  if (passed) items.push(t('learning.quizPassed'));
+  else if (quiz?.passed.length) items.push(t('learning.quizCount', {n: quiz.passed.length}));
+  if (quiz?.review.length) items.push(t('learning.reviewCount', {n: quiz.review.length}));
+  if (userProgress.exercisePassed.includes(key)) items.push(t('learning.taskPassed'));
+  el.textContent = items.join(' · ');
+  el.hidden = items.length === 0;
 }
 
 function renderLessonTask(key) {
@@ -1265,13 +1266,6 @@ async function renderSection(moduleId, sectionId) {
   let prevMod = null, nextMod = null;
   if (prevSec) prevMod = MODULES.find(mod => mod.chapters.some(c => c.sections.some(s => s.id === prevSec.id)));
   if (nextSec) nextMod = MODULES.find(mod => mod.chapters.some(c => c.sections.some(s => s.id === nextSec.id)));
-  const curChap = m.chapters.find(c => c.sections.some(s => s.id === sectionId));
-  const starsHtml = curChap && curChap.difficulty
-    ? '· <span class="sec-stars">' + '★'.repeat(curChap.difficulty) + '☆'.repeat(5 - curChap.difficulty) + '</span>'
-    : '';
-  const prereqHtml = (idx > 0 && prevSec)
-    ? '· <span class="sec-prereq">' + t('section.prereq') + ' ' + getSectionField(prevSec, 'title') + '</span>'
-    : '';
 
   const done = getSectionDone(sectionId);
   const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
@@ -1290,28 +1284,31 @@ async function renderSection(moduleId, sectionId) {
   if (firstHeading) firstHeading.remove();
   const contentWithGlossary = igFn(template.innerHTML);
 
-  // Reading time estimate (Chinese ~500 chars/min, English ~250 words/min)
-  const readingCopy = template.content.cloneNode(true);
-  readingCopy.querySelectorAll('.advanced-reading, .lesson-sources').forEach(el => el.remove());
-  const plainText = readingCopy.textContent.trim();
-  const readMin = Math.max(1, Math.ceil(isEn ? plainText.split(/\s+/).length / 250 : plainText.length / 500));
+  // Keep low-frequency controls in the header and start the article with its content.
+  const optionsHost = document.getElementById('hub-reading-options');
+  optionsHost.innerHTML = `
+    <details class="reading-options"><summary>${t('lesson.settings')}</summary>
+      <div class="reading-options-panel">
+        <div class="reading-controls-group">
+          <button class="reading-tool-btn font-size-btn" onclick="cycleArticleFontSize()" aria-label="${t('reading.fontSize')}">${t('reading.fontSize')} <span class="font-size-label">${getFontSizeLabel()}</span></button>
+          <button class="reading-tool-btn zen-toggle-btn" onclick="toggleZenMode()" aria-pressed="${document.body.classList.contains('zen-mode')}">${t('zen.enable')}</button>
+        </div>
+        ${BEGINNER_LESSONS.includes(sectionId) ? '' : `<button class="lab-badge-btn" onclick="this.closest('details').open=false;openLabDrawer('${sec.contentKey}')">${t('lab.drawerTitle')}</button>`}
+      </div>
+    </details>`;
+  optionsHost.querySelector('details').addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.open = false;
+    event.currentTarget.querySelector('summary').focus();
+  });
 
   document.getElementById('article-body').innerHTML = `
-    <div class="reading-time">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      ${t('lesson.readTime', {n: readMin})} ${starsHtml}
-      <details class="reading-options"><summary>${t('lesson.settings')}</summary>
-      ${BEGINNER_LESSONS.includes(sectionId) ? '' : `<button class="lab-badge-btn" onclick="openLabDrawer('${sec.contentKey}')">📦 ${t('lab.drawerTitle')}</button>`}
-      <div class="reading-controls-group">
-        <button class="reading-tool-btn font-size-btn" onclick="cycleArticleFontSize()" title="${t('reading.fontSize')}" aria-label="Toggle Font Size">🗛 <span class="font-size-label">${getFontSizeLabel()}</span></button>
-        <button class="reading-tool-btn zen-toggle-btn" onclick="toggleZenMode()" title="${t('zen.tooltip')}" aria-label="Toggle Zen Mode">👁️ ${t('zen.enable')}</button>
-      </div></details>
-    </div>
-    <div class="lesson-status" id="lesson-status" role="status"></div>
-    ${BEGINNER_LESSONS.includes(sectionId) ? '<p class="lesson-roadmap">' + t('lesson.beginnerStep', {n: BEGINNER_LESSONS.indexOf(sectionId)+1}) + '</p>' : ''}
     ${contentWithGlossary}
     ${renderSectionCTFCard(sectionId)}
     <div class="separator"></div>
+    <p class="lesson-status" id="lesson-status" role="status" hidden></p>
     <button class="complete-btn ${done?'done':''}" onclick="markDone('${sectionId}',this)">
       ${done ? t('section.completed') : t('section.markDone')}
     </button>
@@ -5386,8 +5383,15 @@ function toggleZenMode(forcedState) {
     ? forcedState
     : !document.body.classList.contains('zen-mode');
   document.body.classList.toggle('zen-mode', isZen);
+  const options = document.querySelector('#hub-reading-options details');
+  if (options) options.open = false;
+  document.querySelector('.zen-toggle-btn')?.setAttribute('aria-pressed', String(isZen));
   const btn = document.getElementById('zen-exit-btn');
   if (btn) btn.style.display = isZen ? 'flex' : 'none';
+  if (currentView === 'hub') {
+    if (isZen) btn?.focus();
+    else options?.querySelector('summary').focus();
+  }
 }
 
 function dismissDiagBanner(e) {

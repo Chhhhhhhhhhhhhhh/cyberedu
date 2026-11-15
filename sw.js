@@ -1,7 +1,7 @@
 // Keep each deployment's shell and previously opened lessons available offline.
 const scope = self.registration.scope;
 const prefix = 'cyberedu:' + scope + ':';
-const version = prefix + 'terminal-ui-1';
+const version = prefix + 'quiet-reading-2';
 const shell = ['index.html', 'cyberedu.html', 'style.css', 'content.js', 'progress.js',
   'i18n.js', 'script.js', 'flags-hash.js', 'favicon.svg', 'manifest.json',
   'assets/fonts/chakra-petch-latin.woff2', 'assets/fonts/zcool-qingke-ui.woff2', 'assets/fonts/jetbrains-mono-latin.woff2',

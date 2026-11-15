@@ -65,8 +65,15 @@ def learning_experience(browser, public, local):
     expect(page.locator('#lesson-task')).to_be_visible()
     assert page.locator('.advanced-reading[open]').count() == 0
     assert page.locator('#article-body h1').count() == 0
+    # Open on lesson content, with controls in the header and no empty progress prompts.
+    expect(page.locator('#hub-reading-options summary')).to_have_text('阅读设置')
+    assert page.locator('#article-body > :first-child').evaluate('el=>el.tagName') == 'P'
+    expect(page.locator('#lesson-status')).to_be_hidden()
     # Merely reading must not mark quiz answers or output exercises as passed.
     page.locator('.complete-btn').click()
+    expect(page.locator('#lesson-status')).to_contain_text('已阅读')
+    expect(page.locator('#lesson-status')).not_to_contain_text('0/2')
+    assert page.locator('#lesson-status').evaluate("el=>Boolean(document.querySelector('#lesson-task').compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)")
     assert page.evaluate("!progressSchema.quizPassed(userProgress,'prog-01-01') && !userProgress.exercisePassed.length")
     card = page.locator('#cp-prog-01-01-0')
     answer = page.evaluate("SECTION_CHECKPOINTS['prog-01-01'][0].answer")
