@@ -51,6 +51,8 @@ try {
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/shell/shell.min.js" integrity="sha384-dmPRq54XNtYnlnAo7QrwJnZNa5r0JP5gU8z4H0686Cgz37qrR2jmNaDHUXyMI4wn" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/closebrackets.min.js" integrity="sha384-69mJoUoPPF/C7qPs6lLjvXvrt6w225+rmxWqGO3a1glVjITdnnwPQOtG9FRTd2Ni" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js" integrity="sha384-LjCI3E8qhhxXZvu7+FCvqx9eZYSowFvuJ7z54KsgI/BDPGKEuysqCg/vYiKHvC4Y" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="preload" href="assets/fonts/chakra-petch-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">
 {
@@ -139,6 +141,7 @@ try {
     <li><button class="nav-link" data-i18n="nav.progress" onclick="navigate('progress')">◉ 进度</button></li>
     <li><button class="nav-link" data-i18n="nav.tools" onclick="navigate('tools')">⚙ 工具箱</button></li>
     <li class="mobile-search-item"><button class="nav-link" data-i18n="nav.search" onclick="closeNavigationMenu();openSearch()">Search</button></li>
+    <li class="mobile-search-item"><button class="nav-link motion-toggle" onclick="toggleReducedMotion()" aria-pressed="false" data-i18n="nav.reduceMotion">Reduce motion</button></li>
   </ul>
   <div class="nav-search-wrap">
     <span class="nav-search-icon" aria-hidden="true">⌕</span>
@@ -183,20 +186,24 @@ try {
     <!-- HOME -->
     <div id="view-home" class="view">
       <section class="hero">
-        <div class="hero-eyebrow">CYBEREDU / LEARN · PRACTICE · REVIEW</div>
-        <h1 class="hero-title" data-i18n="home.headline">Build your first security tool, one step at a time.</h1>
-        <p class="hero-sub" data-i18n="home.intro">Start with five short Python lessons. Read, test your understanding, then work with real training files.</p>
-        <div id="resume-learning-wrap" class="resume-learning-wrap"></div>
-        <div class="hero-secondary">
-          <a href="#modules-grid" onclick="event.preventDefault();document.getElementById('modules-grid').scrollIntoView()" data-i18n="home.browse">Browse all subjects</a>
-          <button onclick="openSkillDiagnostic()" data-i18n="diag.startBtn">Take the entry self-check</button>
-        </div>
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="hero-eyebrow"><span class="signal-dot"></span> CYBEREDU <span class="eyebrow-divider">/</span> SECURITY LEARNING SYSTEM</div>
+          <h1 class="hero-title"><span data-i18n="home.headlineLead">Start small.</span><span class="hero-title-accent" data-i18n="home.headlineAccent">Build your edge.</span></h1>
+          <p class="hero-sub" data-i18n="home.intro">Start with five short Python lessons. Read, test your understanding, then work with real training files.</p>
+          <div class="hero-secondary">
+            <a href="#modules-grid" onclick="event.preventDefault();document.getElementById('modules-grid').scrollIntoView()"><span aria-hidden="true">↗</span> <span data-i18n="home.browse">Browse all subjects</span></a>
+            <button onclick="openSkillDiagnostic()"><span aria-hidden="true">[?]</span> <span data-i18n="diag.startBtn">Take the entry self-check</span></button>
+          </div>
         <div class="hero-stats">
           <div class="hero-stat"><span class="hero-stat-num" id="stat-chapters" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.chapters">知识章节</span></div>
           <div class="hero-stat"><span class="hero-stat-num" id="stat-exercises" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.exercises">练习题目</span></div>
           <div class="hero-stat"><span class="hero-stat-num" id="stat-ctf" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.ctfChallenges">CTF挑战</span></div>
           <div class="hero-stat"><span class="hero-stat-num" id="stat-tools" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.tools">安全工具</span></div>
         </div>
+        </div>
+        <div id="resume-learning-wrap" class="resume-learning-wrap"></div>
+        <div class="hero-baseline" aria-hidden="true"><span>01 / LEARN BY DOING</span><span>PYTHON → NETWORK → SECURITY</span></div>
       </section>
       <section class="modules-section">
         <div class="section-header"><h2 class="cyber-text" data-i18n="home.coreDirections">九大核心方向</h2></div>
@@ -399,7 +406,7 @@ try {
   <div class="statusbar-item"><div class="status-dot"></div>LOCAL</div>
   <div class="statusbar-item" id="status-loc">HOME</div>
   <div class="statusbar-item" style="cursor:pointer" onclick="openShortcutsModal()" title="Keyboard Shortcuts"><span style="color:var(--color-cyan)">⌨ SHORTCUTS (?)</span></div>
-  <div class="statusbar-item" id="status-motion-toggle" style="cursor:pointer" onclick="toggleReducedMotion()" title="切换动效模式 (Normal / Reduced Motion)"><span id="status-motion-text">⚡ MOTION: FX ON</span></div>
+  <button class="statusbar-item motion-toggle" id="status-motion-toggle" onclick="toggleReducedMotion()" aria-pressed="false"><span id="status-motion-text">MOTION: ON</span></button>
   <div style="flex:1"></div>
   <div class="statusbar-item" id="status-rank" style="cursor:pointer" onclick="navigate('progress')" title="特工军衔">RANK: [LV.1 SCRIPT KIDDIE]</div>
   <div class="statusbar-item" id="status-progress">PROGRESS: 0%</div>

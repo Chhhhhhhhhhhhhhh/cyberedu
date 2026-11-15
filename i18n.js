@@ -77,6 +77,15 @@ const LANG = {
   zh: {
     "nav.menu": "菜单",
     "home.headline": "从一个小任务，开始学网安",
+    "home.headlineLead": "从一个小任务",
+    "home.headlineAccent": "开始学网安",
+    "home.panelLabel": "学习终端",
+    "home.pathLabel": "入门路径",
+    "home.pathRead": "已读 {n} / 5",
+    "home.lessonId": "课程",
+    "nav.reduceMotion": "减少动效",
+    "code.moreTools": "更多",
+    "code.tryExample": "试运行",
     "home.intro": "先用 5 节短课做出一个日志分析小工具，再按兴趣深入。每一步都有例子、练习和反馈。",
     "home.browse": "浏览全部方向",
     "home.startLabel": "新手路线 · PYTHON 3",
@@ -168,7 +177,7 @@ const LANG = {
     'home.learningPath': '推荐学习路径',
     'home.resumeLearning': '继续上次学习',
     'home.resumeSub': '回到上次停下的地方，保持学习心流',
-    'home.continueBtn': '立即继续 ▸',
+    'home.continueBtn': '继续学习',
     'home.secProgress': '小节',
 
     // Learning path stages
@@ -523,7 +532,16 @@ const LANG = {
 
   en: {
     "nav.menu": "Menu",
-    "home.headline": "Build your first security tool, one step at a time.",
+    "home.headline": "Start small. Build your edge.",
+    "home.headlineLead": "Start small.",
+    "home.headlineAccent": "Build your edge.",
+    "home.panelLabel": "LEARNING TERMINAL",
+    "home.pathLabel": "STARTER PATH",
+    "home.pathRead": "{n} / 5 READ",
+    "home.lessonId": "LESSON",
+    "nav.reduceMotion": "Reduce motion",
+    "code.moreTools": "More",
+    "code.tryExample": "Try it",
     "home.intro": "Build a log analysis tool in five short lessons, then explore a subject. Each step includes an example, practice and feedback.",
     "home.browse": "Browse all subjects",
     "home.startLabel": "START HERE · PYTHON 3",
@@ -615,7 +633,7 @@ const LANG = {
     'home.learningPath': 'Recommended Learning Path',
     'home.resumeLearning': 'Active Learning Session',
     'home.resumeSub': 'Pick up right where you left off',
-    'home.continueBtn': 'CONTINUE ▸',
+    'home.continueBtn': 'CONTINUE',
     'home.secProgress': 'Sections',
 
     // Learning path stages

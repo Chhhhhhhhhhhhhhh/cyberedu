@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from learning_experience import learning_experience
+from surface_experience import surface_experience
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ("cyberedu.html", "index.html", "style.css", "script.js", "content.js",
@@ -96,6 +97,9 @@ def http_guards(base, enabled):
     for name in ("login-sample.log", "capture.pcap", "landscape.png"):
         status, body = request(base, "/training/" + name)
         assert status == 200 and body == (ROOT / "training" / name).read_bytes()
+    for font in (ROOT / "assets/fonts").glob("*.woff2"):
+        status, body = request(base, "/assets/fonts/" + font.name)
+        assert status == 200 and body == font.read_bytes()
 
     assert session["runEnabled"] is enabled
     trusted = {"Origin": base, "Content-Type": "application/json", "X-CyberEdu-Token": session["token"]}
@@ -276,6 +280,10 @@ def smoke(browser, static, local, app):
           ['login-sample.log','capture.pcap','landscape.png'].map(async name=>{
             const res=await fetch('training/'+name); return res.ok && (await res.arrayBuffer()).byteLength>0;
           }))).every(Boolean)""")
+        assert page.evaluate("""async()=> (await Promise.all(
+          ['chakra-petch-latin','zcool-qingke-ui','jetbrains-mono-latin'].map(async name=>{
+            const res=await fetch('assets/fonts/'+name+'.woff2'); return res.ok && (await res.arrayBuffer()).byteLength>0;
+          }))).every(Boolean)""")
     finally:
         ctx.set_offline(False)
     open_view((app / "cyberedu.html").as_uri(), "hub/programming/prog-01-01")
@@ -293,6 +301,7 @@ def main():
             shutil.copyfile(ROOT / file, app / file)
         shutil.copytree(ROOT / "lessons", app / "lessons")
         shutil.copytree(ROOT / "training", app / "training")
+        shutil.copytree(ROOT / "assets", app / "assets")
         sibling = root / "sibling"
         sibling.mkdir()
         (sibling / "index.html").write_text("<title>Sibling</title>")
@@ -311,6 +320,7 @@ def main():
             try:
                 smoke(browser, f"http://127.0.0.1:{site.server_port}", local, app)
                 learning_experience(browser, f"http://127.0.0.1:{site.server_port}/cyberedu/cyberedu.html", local)
+                surface_experience(browser, f"http://127.0.0.1:{site.server_port}/cyberedu/cyberedu.html")
             finally:
                 browser.close()
     print("HTTP boundaries, learning flows, progress, mobile, offline and file mode passed")

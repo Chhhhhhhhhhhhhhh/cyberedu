@@ -732,6 +732,8 @@ function handleCTFVerify(req, res) {
 const PUBLIC_FILES = new Set([
   '/cyberedu.html', '/index.html', '/style.css', '/script.js', '/content.js', '/progress.js',
   '/i18n.js', '/flags-hash.js', '/favicon.svg', '/manifest.json', '/sw.js', '/robots.txt',
+  '/assets/fonts/chakra-petch-latin.woff2', '/assets/fonts/zcool-qingke-ui.woff2', '/assets/fonts/jetbrains-mono-latin.woff2',
+  '/assets/fonts/chakrapetch-OFL.txt', '/assets/fonts/zcoolqingkehuangyou-OFL.txt', '/assets/fonts/jetbrainsmono-OFL.txt',
   '/training/login-sample.log', '/training/capture.pcap', '/training/landscape.png',
   '/sitemap.xml', '/docs/og-image.png', '/docs/features-showcase.png', '/README.md', '/README_zh.md',
   ...MODULES.flatMap(m => ['zh', 'en'].map(lang => '/lessons/' + m.id + '.' + lang + '.js'))

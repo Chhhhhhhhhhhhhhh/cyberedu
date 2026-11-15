@@ -180,6 +180,12 @@ function toggleReducedMotion() {
   try {
     localStorage.setItem('cyberedu_reduced_motion', isReduced ? 'true' : 'false');
   } catch(e) {}
+  if (prefersReducedMotion()) {
+    document.getAnimations().forEach(animation => animation.cancel());
+    document.querySelectorAll('.pointer-active').forEach(el => el.classList.remove('pointer-active'));
+    if (introActive) skipIntro(true);
+  }
+  refreshSurfaceMotion();
   updateStatusBar();
 }
 
@@ -245,6 +251,7 @@ function navigate(view, moduleId, sectionId, replace = false) {
     const main = document.getElementById('main-content');
     closeNavigationMenu();
     document.body.dataset.view = view;
+    document.querySelectorAll('.pointer-active').forEach(el => el.classList.remove('pointer-active'));
     const noSidebar = ['home','progress','tools','ctf'];
     document.body.classList.toggle('has-catalog', !noSidebar.includes(view));
     if (noSidebar.includes(view)) { sidebar.classList.add('hidden'); main.classList.add('no-sidebar'); }
@@ -262,6 +269,11 @@ function navigate(view, moduleId, sectionId, replace = false) {
     const links = document.querySelectorAll('.nav-link');
     if (navIdx[view] !== undefined) links[navIdx[view]]?.classList.add('active');
 
+    if (view !== currentView && view !== 'hub' && !prefersReducedMotion()) {
+      const surface = document.getElementById('view-' + view);
+      surface?.animate([{opacity: .5, transform: 'translateY(6px)'}, {opacity: 1, transform: 'translateY(0)'}],
+        {duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'});
+    }
     currentView = view;
     document.body.classList.toggle('in-hub', view === 'hub');
     if (view !== 'hub' && document.body.classList.contains('zen-mode')) {
@@ -297,170 +309,7 @@ function navigate(view, moduleId, sectionId, replace = false) {
     }
     closeMobileCatalog();
   };
-  if (view === 'hub' || currentView === 'hub' || view === currentView || replace || window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      document.documentElement.classList.contains('reduced-motion')) renderView();
-  else cyberNavTransition(renderView, view);
-}
-
-// ============================================================
-// CYBERPUNK NAV TRANSITION GLITCH OVERLAY
-// ============================================================
-function cyberNavTransition(callback, targetView) {
-  const canvas = document.getElementById('nav-glitch-canvas');
-  const fullW = window.innerWidth;
-  const fullH = window.innerHeight;
-
-  canvas.width = fullW;
-  canvas.height = fullH;
-  canvas.style.display = 'block';
-
-  const ctx = canvas.getContext('2d');
-  const DURATION = 420;
-  let startTime = null;
-  let callbackDone = false;
-
-  // Watchdog: guarantee glitch canvas is always hidden even on unexpected errors
-  const safetyTimer = setTimeout(() => {
-    canvas.style.display = 'none';
-  }, DURATION + 500);
-
-  function drawScanlines(p) {
-    for (let y = 0; y < fullH; y += 3) {
-      const a = 0.03 + Math.sin(p * 4 + y * 0.06) * 0.02;
-      ctx.fillStyle = `rgba(0,0,0,${a})`;
-      ctx.fillRect(0, y, fullW, 1);
-    }
-  }
-
-  function drawStatic(intensity) {
-    const count = Math.floor(intensity * 80);
-    for (let i = 0; i < count; i++) {
-      const x = Math.random() * fullW;
-      const y = Math.random() * fullH;
-      const w = 1 + Math.random() * 3;
-      const h = 1 + Math.random() * 1.5;
-      ctx.fillStyle = Math.random() < 0.5
-        ? `rgba(0,255,65,${0.15 + Math.random() * 0.2})`
-        : `rgba(0,229,255,${0.1 + Math.random() * 0.15})`;
-      ctx.fillRect(x, y, w, h);
-    }
-  }
-
-  function drawRGBSplit(p) {
-    // Channel separation: cyan shift left, red shift right
-    ctx.globalCompositeOperation = 'screen';
-    const shift = p * 12;
-    ctx.fillStyle = `rgba(0,229,255,${0.06 * p})`;
-    ctx.fillRect(-shift, 0, fullW, fullH);
-    ctx.fillStyle = `rgba(255,68,102,${0.06 * p})`;
-    ctx.fillRect(shift, 0, fullW, fullH);
-    ctx.globalCompositeOperation = 'source-over';
-  }
-
-  function drawScanSweep(p) {
-    const y = p * fullH;
-    const grad = ctx.createLinearGradient(0, y - 30, 0, y + 30);
-    grad.addColorStop(0, 'transparent');
-    grad.addColorStop(0.5, 'rgba(0,255,65,0.15)');
-    grad.addColorStop(1, 'transparent');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, fullW, fullH);
-  }
-
-  function drawGlitchBlocks(p) {
-    const count = Math.floor(p * 5);
-    for (let i = 0; i < count; i++) {
-      const gx = Math.random() * fullW;
-      const gy = Math.random() * fullH;
-      const gw = 20 + Math.random() * 150;
-      const gh = 2 + Math.random() * 15;
-      ctx.fillStyle = Math.random() < 0.5
-        ? `rgba(0,229,255,${0.3 + Math.random() * 0.3})`
-        : `rgba(0,255,65,${0.25 + Math.random() * 0.25})`;
-      ctx.fillRect(gx, gy, gw, gh);
-    }
-  }
-
-  function drawGrid() {
-    ctx.strokeStyle = 'rgba(0,255,65,0.02)';
-    ctx.lineWidth = 0.5;
-    const size = 40;
-    for (let x = 0; x < fullW; x += size) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, fullH); ctx.stroke(); }
-    for (let y = 0; y < fullH; y += size) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(fullW, y); ctx.stroke(); }
-  }
-
-  function drawViewLabel(p, target) {
-    const nameMap = { home: 'HOME', hub: 'HUB', practice: 'PRACTICE', ctf: 'CTF', progress: 'PROGRESS', tools: 'TOOLS' };
-    const label = nameMap[target] || target?.toUpperCase() || '';
-    if (!label) return;
-    const px = 30 + p * 60;
-    const py = fullH / 2;
-    ctx.font = 'bold 36px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    const glitchOffset = (Math.sin(p * 50) * 4 * (1 - p));
-    ctx.fillStyle = `rgba(0,229,255,${0.3 * (1 - p)})`;
-    ctx.fillText(label, fullW / 2 + glitchOffset, py - 2);
-    ctx.fillStyle = `rgba(255,68,102,${0.25 * (1 - p)})`;
-    ctx.fillText(label, fullW / 2 - glitchOffset, py + 2);
-    ctx.fillStyle = `rgba(0,255,65,${0.5 * (1 - p * 0.5)})`;
-    ctx.shadowColor = '#00ff41';
-    ctx.shadowBlur = 8 * (1 - p);
-    ctx.fillText(label, fullW / 2, py);
-    ctx.shadowBlur = 0;
-    ctx.textAlign = 'left';
-  }
-
-  function animate(ts) {
-    if (!startTime) startTime = ts;
-    const elapsed = ts - startTime;
-    const progress = Math.min(elapsed / DURATION, 1);
-
-    ctx.clearRect(0, 0, fullW, fullH);
-    ctx.fillStyle = `rgba(6,6,9,${0.97 - progress * 0.6})`;
-    ctx.fillRect(0, 0, fullW, fullH);
-
-    drawGrid();
-
-    if (progress < 0.3) {
-      // Phase 1: Build-up — static increasing, RGB split
-      const p1 = progress / 0.3;
-      drawStatic(p1);
-      drawRGBSplit(p1);
-      drawScanlines(progress);
-    } else if (progress < 0.55) {
-      // Phase 2: Peak glitch — flash, scan sweep, blocks
-      const p2 = (progress - 0.3) / 0.25;
-      drawStatic(1 - p2 * 0.5);
-      drawScanSweep(p2);
-      drawGlitchBlocks(p2);
-      drawScanlines(progress);
-      // Execute callback at peak
-      if (!callbackDone) {
-        callbackDone = true;
-        try { callback(); } catch (err) { console.error('Nav callback error:', err); }
-      }
-    } else {
-      // Phase 3: Decay — view label, fade out
-      const p3 = (progress - 0.55) / 0.45;
-      drawViewLabel(p3, targetView);
-      drawStatic((1 - p3) * 0.3);
-      drawScanlines(progress);
-      if (!callbackDone) {
-        callbackDone = true;
-        try { callback(); } catch (err) { console.error('Nav callback error:', err); }
-      }
-    }
-
-    if (progress < 1) {
-      requestAnimationFrame(animate);
-    } else {
-      if (typeof clearTimeout !== 'undefined') clearTimeout(safetyTimer);
-      canvas.style.display = 'none';
-      ctx.clearRect(0, 0, fullW, fullH);
-    }
-  }
-
-  requestAnimationFrame(animate);
+  renderView();
 }
 
 function closeNavigationMenu(focus = false) {
@@ -514,6 +363,15 @@ function initNavigationMenu() {
 }
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
+  if (currentView === 'hub' || prefersReducedMotion()) {
+    const collapsed = sidebar.classList.toggle('collapsed');
+    const toggle = document.getElementById('sidebar-toggle');
+    toggle.textContent = collapsed ? '»' : '«';
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.title = t(collapsed ? 'hub.sidebarExpand' : 'hub.sidebarToggle');
+    try { localStorage.setItem('sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
+    return;
+  }
   if (sidebar.classList.contains('collapsed')) {
     expandGlitch();
   } else if (!sidebar.classList.contains('glitching')) {
@@ -936,13 +794,13 @@ function getModuleIconSvg(modId, fallback) {
 // HOME
 // ============================================================
 function renderHome() {
-  document.getElementById('modules-grid').innerHTML = MODULES.map(m => {
+  document.getElementById('modules-grid').innerHTML = MODULES.map((m, moduleIndex) => {
     const prog = userProgress.moduleProgress[m.id] || 0;
     const diff = m.chapters[0]?.difficulty || 1;
     const stars = '★'.repeat(diff) + '☆'.repeat(5-diff);
     const totalSecs = m.chapters.flatMap(c => c.sections).length;
     const doneSecs = m.chapters.flatMap(c => c.sections).filter(s => userProgress.completedSections.includes(s.id)).length;
-    return `<a class="module-card reveal" href="#hub/${m.id}">
+    return `<a class="module-card reveal" href="#hub/${m.id}" style="--reveal-delay: ${(moduleIndex % 3) * 65}ms"><span class="module-index" aria-hidden="true">${String(moduleIndex + 1).padStart(2, '0')}</span>
       <div class="module-card-icon">${getModuleIconSvg(m.id, m.icon)}</div>
       <h3>${getModField(m,'title')}</h3>
       <p>${getModField(m,'desc')}</p>
@@ -960,7 +818,7 @@ function renderHome() {
   renderResumeLearning();
   // Render learning path
   renderLearningPath();
-  wrapCyberLetters();
+  refreshSurfaceMotion();
 
   // Update hero stats
   const totalSections = MODULES.flatMap(m => m.chapters.flatMap(c => c.sections)).length;
@@ -988,15 +846,20 @@ function renderResumeLearning() {
   const target = last && !getSectionDone(last.sec.id) ? last :
     last ? (all[all.indexOf(last) + 1] || last) : next || all[0];
   const started = !!last || userProgress.completedSections.length > 0;
-  wrap.innerHTML = '<div class="learning-start"><div class="eyebrow">' +
-    t(started ? 'home.continueLabel' : 'home.startLabel') + '</div><h2>' +
+  const doneCount = BEGINNER_LESSONS.filter(getSectionDone).length;
+  wrap.innerHTML = '<div class="learning-start"><div class="terminal-bar"><span class="terminal-mark" aria-hidden="true">›_</span><span>' +
+    t('home.panelLabel') + '</span><span class="terminal-id" aria-hidden="true">EDU / 01</span></div><div class="terminal-content">' +
+    '<div class="eyebrow">' + t(started ? 'home.continueLabel' : 'home.startLabel') + '</div><h2>' +
     _escHtml(started ? getSectionField(target.sec, 'title') : t('home.firstProject')) + '</h2>' +
     '<p>' + t(started ? 'home.continueHint' : 'home.firstProjectHint') + '</p>' +
+    '<div class="lesson-address"><span aria-hidden="true">~/</span> ' + t('home.lessonId') + ' <span>' + _escHtml(target.sec.id) + '</span></div>' +
     '<a class="btn-primary" id="home-primary" href="#hub/' + target.mod.id + '/' + target.sec.id + '">' +
-    t(started ? 'home.continueBtn' : 'home.startBtn') + ' →</a>' +
+    '<span>' + t(started ? 'home.continueBtn' : 'home.startBtn') + '</span><span class="button-arrow" aria-hidden="true">→</span></a>' +
+    '<div class="starter-caption"><span>' + t('home.pathLabel') + '</span><span>' + t('home.pathRead', {n: doneCount}) + '</span></div>' +
     '<ol class="starter-steps">' + BEGINNER_LESSONS.map((id,i) =>
-      '<li><a class="' + (getSectionDone(id) ? 'is-read' : '') + '" href="#hub/programming/' + id + '">' +
-      (getSectionDone(id) ? '✓' : i + 1) + ' ' + t('home.step' + (i+1)) + '</a></li>').join('') + '</ol></div>';
+      '<li><a class="' + (getSectionDone(id) ? 'is-read' : '') + '" href="#hub/programming/' + id + '"' + (id === target.sec.id ? ' aria-current="step"' : '') + '>' +
+      '<span class="step-index" aria-hidden="true">' + (getSectionDone(id) ? '✓' : String(i + 1).padStart(2, '0')) + '</span><span>' + t('home.step' + (i+1)) + '</span></a></li>').join('') +
+    '</ol></div></div>';
 }
 
 function updateLessonStatus() {
@@ -1818,10 +1681,10 @@ let ctfFilter = 'all';
 function renderCTF() {
   const grid = document.getElementById('ctf-grid');
   const filtered = ctfFilter === 'all' ? CTF_CHALLENGES : CTF_CHALLENGES.filter(c => c.category === ctfFilter);
-  grid.innerHTML = filtered.map(c => {
+  grid.innerHTML = filtered.map((c, index) => {
     const solved = userProgress.ctfSolved.includes(c.id);
     const stars = Array.from({length:5}, (_,i) => `<span class="${i<c.difficulty?'f':''}">★</span>`).join('');
-    return `<button type="button" class="ctf-card ${solved?'solved':''}" onclick="openCTF('${c.id}')">
+    return `<button type="button" class="ctf-card reveal ${solved?'solved':''}" style="--reveal-delay: ${(index % 4)*35}ms" onclick="openCTF('${c.id}')">
       <div class="ctf-title">${esc(currentLang === 'en' ? (c.titleEn || c.title) : c.title)}${(c.materialType!=='case' && (c.codeable||c.category==='Crypto'))?' <span style="font-size:9px;opacity:0.5;margin-left:4px">⌨</span>':''}${(c.simulated||c.category==='Web')?' <span style="font-size:9px;opacity:0.5;margin-left:4px">⌐</span>':''}</div>
       <div class="ctf-meta">
         <span class="badge">${c.category}</span>
@@ -1831,11 +1694,13 @@ function renderCTF() {
       </div>
     </button>`;
   }).join('');
+  refreshSurfaceMotion();
 }
 function filterCTF(cat, btn) {
   ctfFilter = cat;
   document.querySelectorAll('#ctf-filters .filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  document.querySelectorAll('#ctf-filters .filter-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
   renderCTF();
 }
 // ── CTF state ──
@@ -3339,7 +3204,7 @@ function searchGo(i){window._searchHits[i]?.action();closeSearch()}
 // ============================================================
 function animateCountUp(el, target, duration){
   if(!el) return;
-  if(target <= 0) { el.textContent = target; return; }
+  if(target <= 0 || prefersReducedMotion()) { el.textContent = target; return; }
   const start = performance.now();
   const initial = 0;
   function tick(now){
@@ -3408,145 +3273,123 @@ function updateStatusBar(){
 
   const motionEl = document.getElementById('status-motion-text');
   if (motionEl) {
-    const isReduced = document.documentElement.classList.contains('reduced-motion');
-    motionEl.textContent = isReduced ? '⚡ MOTION: OFF' : '⚡ MOTION: ON';
+    const isReduced = prefersReducedMotion();
+    motionEl.textContent = isReduced ? 'MOTION: OFF' : 'MOTION: ON';
+    document.querySelectorAll('.motion-toggle').forEach(button => button.setAttribute('aria-pressed', String(isReduced)));
   }
 }
 
 // ============================================================
-// TYPEWRITER
+// SURFACE MOTION — decorative effects never replace readable text
 // ============================================================
-function getTwLines(){
-  const totalCh = (typeof MODULES !== 'undefined') ? MODULES.flatMap(m => m.chapters.flatMap(c => c.sections)).length : 0;
-  return [
-    '> Break the surface, own the stack',
-    `> ${totalCh} chapters. Zero to hero.`,
-    '> 28 CTF challenges. Real exploits.',
-    '> 6 security tools. Hands-on.',
-    '> 4-stage learning path. Start now.'
-  ];
+function prefersReducedMotion() {
+  return document.documentElement.classList.contains('reduced-motion') ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
-const TW_LINES=getTwLines();
-let twIdx=0,twChar=0,twDel=false;
-function tickTypewriter(){
-  const el=document.getElementById('typewriter');
-  if(!el)return;
-  const lines=getTwLines();
-  const line=lines[twIdx % lines.length];
-  if(!twDel){
-    twChar++;
-    el.textContent=line.slice(0,twChar);
-    if(twChar>=line.length){
-      twDel=true;
-      setTimeout(tickTypewriter,2000);
-      return;
-    }
-    setTimeout(tickTypewriter,50);
-  } else {
-    twChar--;
-    el.textContent=line.slice(0,twChar);
-    if(twChar<=0){
-      twDel=false;
-      twIdx=(twIdx+1)%lines.length;
-      setTimeout(tickTypewriter,300);
-      return;
-    }
-    setTimeout(tickTypewriter,25);
+let revealObserver = null;
+function refreshSurfaceMotion() {
+  revealObserver?.disconnect();
+  const cards = document.querySelectorAll('.reveal, .reveal-glitch, .reveal-stagger');
+  if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+    cards.forEach(el => el.classList.add('visible'));
+    return;
   }
-}
-
-// ============================================================
-// CYBER LETTER HOVER EFFECT
-// ============================================================
-function initCyberLetters(){
-  // Ensure letters are wrapped (hero title is static, may need re-wrap after language switch)
-  if(!document.querySelector('.hero-title .cyber-letter')) wrapCyberLetters();
-  const corruptChars='!@#$%^&*01ABCDEF<>{}[]|/\\~';
-  // Event delegation on document for all cyber-letter hovers
-  document.addEventListener('mouseover',function(e){
-    const letter=e.target.closest('.cyber-letter');
-    if(!letter||!letter.dataset.orig) return;
-    const orig=letter.dataset.orig;
-    let n=0;
-    const iv=setInterval(()=>{
-      letter.textContent=n<4?corruptChars[Math.floor(Math.random()*corruptChars.length)]:orig;
-      if(n===0)letter.style.animation='letter-corrupt 0.2s ease';
-      n++;if(n>4){clearInterval(iv);letter.style.animation=''}
-    },30);
-  });
-}
-function wrapCyberLetters(){
-  document.querySelectorAll('.hero-title, .cyber-text').forEach(el=>{
-    Array.from(el.childNodes).forEach(function wrapNode(node){
-      if(node.nodeType===1&&node.classList.contains('glitch'))return;
-      if(node.nodeType===1&&node.classList.contains('cyber-letter'))return;
-      if(node.nodeType===3){
-        const t=node.textContent;if(!t.trim())return;
-        const frag=document.createDocumentFragment();
-        for(const ch of t){
-          if(ch===' '){frag.appendChild(document.createTextNode(' '))}
-          else{const s=document.createElement('span');s.className='cyber-letter';s.dataset.orig=ch;s.textContent=ch;frag.appendChild(s)}
-        }
-        node.parentNode.replaceChild(frag,node);
-      }else if(node.nodeType===1){Array.from(node.childNodes).forEach(wrapNode)}
+  if (!revealObserver) revealObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        revealObserver.unobserve(entry.target);
+      }
     });
+  }, {rootMargin: '0px 0px -24px 0px', threshold: .05});
+  cards.forEach(el => { if (!el.classList.contains('visible')) revealObserver.observe(el); });
+}
+function initSurfaceMotion() {
+  let frame = 0, activeCard = null;
+  function clearGlow() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    activeCard?.classList.remove('pointer-active');
+    activeCard = null;
+  }
+  document.addEventListener('pointermove', event => {
+    if (currentView === 'hub' || prefersReducedMotion() || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const card = event.target.closest('.module-card, .learning-start, .ctf-card, .tool-card, .stat-card');
+    if (!card) { clearGlow(); return; }
+    if (activeCard !== card) { clearGlow(); activeCard = card; }
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--pointer-x', (event.clientX - rect.left) + 'px');
+      card.style.setProperty('--pointer-y', (event.clientY - rect.top) + 'px');
+      card.classList.add('pointer-active');
+    });
+  }, {passive:true});
+  document.addEventListener('pointerout', event => { if (!event.relatedTarget) clearGlow(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearGlow(); });
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+    clearGlow();
+    if (prefersReducedMotion()) document.getAnimations().forEach(animation => animation.cancel());
+    refreshSurfaceMotion();
+    updateStatusBar();
   });
+  refreshSurfaceMotion();
 }
 
 // ============================================================
 // MATRIX BACKGROUND
 // ============================================================
-function initMatrix(){
-  const c=document.getElementById('matrix-canvas');
-  const ctx=c.getContext('2d');
-  c.width=window.innerWidth;c.height=window.innerHeight;
-  const chars='`1234567890-=~!@#$%^&*()_+qwertyuiop[]\\QWERTYUIOP{}|asdfghjkl;\'ASDFGHJKL:"zxcvbnm,./ZXCVBNM<>?';
-  const fontSize=14,columns=Math.floor(c.width/fontSize);
-  const drops=Array(columns).fill(1);
-  function draw(){
-    if (document.hidden || currentView === 'hub' || document.documentElement.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    ctx.fillStyle='rgba(6,6,9,0.05)';
-    ctx.fillRect(0,0,c.width,c.height);
-    ctx.fillStyle='rgba(0,229,255,0.45)';
-    ctx.font=fontSize+'px "'+getComputedStyle(document.body).getPropertyValue('--font-mono').split(',')[0].replace(/['"]/g,'').trim()+'"';
-    for(let i=0;i<drops.length;i++){
-      const text=chars[Math.floor(Math.random()*chars.length)];
-      ctx.fillText(text,i*fontSize,drops[i]*fontSize);
-      if(drops[i]*fontSize>c.height&&Math.random()>0.975)drops[i]=0;
-      drops[i]++;
-    }
+function initMatrix() {
+  const canvas = document.getElementById('matrix-canvas');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const characters = '01<>[]{}:/=+ABCDEF';
+  const size = 20;
+  let drops = [], frame = 0, last = 0;
+  const active = () => !document.hidden && document.body.dataset.view === 'home' &&
+    document.documentElement.dataset.theme === 'dark' && !prefersReducedMotion();
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    drops = Array.from({length: Math.ceil(canvas.width / size)}, () => Math.random() * canvas.height / size);
+    context.font = '12px monospace';
   }
-  setInterval(draw,42);
-  window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight});
+  function draw(time) {
+    frame = 0;
+    if (!active()) return;
+    if (time - last >= 60) {
+      last = time;
+      context.fillStyle = 'rgba(6,6,9,.08)';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.fillStyle = 'rgba(0,229,255,.35)';
+      drops.forEach((y,index) => {
+        context.fillText(characters[Math.floor(Math.random()*characters.length)], index*size, y*size);
+        drops[index] = y*size > canvas.height && Math.random() > .975 ? 0 : y+.45;
+      });
+    }
+    frame = requestAnimationFrame(draw);
+  }
+  function sync() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (active()) frame = requestAnimationFrame(draw);
+    else context.clearRect(0,0,canvas.width,canvas.height);
+  }
+  resize();
+  window.addEventListener('resize', resize, {passive: true});
+  document.addEventListener('visibilitychange', sync);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', sync);
+  const observer = new MutationObserver(sync);
+  observer.observe(document.documentElement, {attributes:true, attributeFilter:['class','data-theme']});
+  observer.observe(document.body, {attributes:true, attributeFilter:['data-view']});
+  sync();
 }
-
 
 // ============================================================
 // SCROLL REVEAL
 // ============================================================
-function scrollReveal(){
-  setTimeout(()=>{
-    document.querySelectorAll('.reveal').forEach(el=>{
-      const rect=el.getBoundingClientRect();
-      if(rect.top<window.innerHeight-60)el.classList.add('visible');
-    });
-    // Glitch reveal: brief RGB split before appearing
-    document.querySelectorAll('.reveal-glitch').forEach(el=>{
-      const rect=el.getBoundingClientRect();
-      if(rect.top<window.innerHeight-40 && !el.classList.contains('visible')){
-        el.classList.add('visible');
-      }
-    });
-    // Staggered reveal for child groups
-    document.querySelectorAll('.reveal-stagger').forEach(el=>{
-      const rect=el.getBoundingClientRect();
-      if(rect.top<window.innerHeight-40 && !el.classList.contains('visible')){
-        el.classList.add('visible');
-      }
-    });
-  },100);
-}
-if (typeof window !== 'undefined') window.addEventListener('scroll',scrollReveal);
+function scrollReveal() { refreshSurfaceMotion(); }
 
 // ============================================================
 // NEON CURSOR TRAIL
@@ -3862,8 +3705,11 @@ if (typeof document !== 'undefined') {
       if (fsBlocks.length > 0) {
         fsBlocks.forEach(cb => {
           cb.classList.remove('fullscreen');
-          const span = cb.querySelector('.code-fs-btn span');
-          if (span) span.textContent = t('code.fullscreen') || '全屏';
+          const button = cb.querySelector('.code-fs-btn');
+          if (button) {
+            button.textContent = t('code.fullscreen');
+            button.setAttribute('aria-pressed', 'false');
+          }
         });
         document.body.classList.remove('code-fullscreen-active');
         return;
@@ -5624,9 +5470,9 @@ function copySelectionText(e) {
   const copyBtn = document.getElementById('sel-copy-btn');
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() => {
-      if (copyBtn) copyBtn.innerHTML = `✓ <span>${t('ai.copied') || '已复制'}</span>`;
+      if (copyBtn) copyBtn.textContent = t('ai.copied');
       setTimeout(() => {
-        if (copyBtn) copyBtn.innerHTML = `📋 <span>${t('ai.copy') || '复制'}</span>`;
+        if (copyBtn) copyBtn.textContent = t('ai.copy');
         const tb = document.getElementById('selection-quick-toolbar');
         if (tb) tb.style.display = 'none';
       }, 1000);
@@ -5722,20 +5568,22 @@ function attachCodeAITools() {
     fsBtn.className = 'code-tool-btn code-fs-btn';
     fsBtn.setAttribute('type', 'button');
     fsBtn.setAttribute('title', t('code.fullscreen') || 'Fullscreen');
-    fsBtn.innerHTML = `⛶ <span>${t('code.fullscreen') || '全屏'}</span>`;
+    fsBtn.textContent = t('code.fullscreen');
+    fsBtn.setAttribute('aria-pressed', 'false');
     fsBtn.onclick = (e) => {
       e.stopPropagation();
       const isFs = cb.classList.contains('fullscreen');
       if (isFs) {
         cb.classList.remove('fullscreen');
         document.body.classList.remove('code-fullscreen-active');
-        fsBtn.innerHTML = `⛶ <span>${t('code.fullscreen') || '全屏'}</span>`;
+        fsBtn.textContent = t('code.fullscreen');
       } else {
         document.querySelectorAll('.code-block.fullscreen').forEach(other => other.classList.remove('fullscreen'));
         cb.classList.add('fullscreen');
         document.body.classList.add('code-fullscreen-active');
-        fsBtn.innerHTML = `✕ <span>${t('code.exitFullscreen') || '退出'}</span>`;
+        fsBtn.textContent = t('code.exitFullscreen');
       }
+      fsBtn.setAttribute('aria-pressed', String(!isFs));
     };
 
     // 3. Copy Code
@@ -5743,16 +5591,16 @@ function attachCodeAITools() {
     copyBtn.className = 'code-tool-btn code-copy-btn';
     copyBtn.setAttribute('type', 'button');
     copyBtn.setAttribute('title', t('ai.copy') || 'Copy');
-    copyBtn.innerHTML = `📋 <span>${t('ai.copy') || '复制'}</span>`;
+    copyBtn.textContent = t('ai.copy');
     copyBtn.onclick = (e) => {
       e.stopPropagation();
       const codeEl = cb.querySelector('code') || cb.querySelector('pre');
       const codeText = codeEl ? codeEl.textContent : '';
       if (navigator.clipboard) {
         navigator.clipboard.writeText(codeText).then(() => {
-          copyBtn.innerHTML = `✓ <span>${t('ai.copied') || '已复制'}</span>`;
+          copyBtn.textContent = t('ai.copied');
           setTimeout(() => {
-            copyBtn.innerHTML = `📋 <span>${t('ai.copy') || '复制'}</span>`;
+            copyBtn.textContent = t('ai.copy');
           }, 1500);
         }).catch(() => {});
       }
@@ -5763,7 +5611,7 @@ function attachCodeAITools() {
     aiBtn.className = 'code-tool-btn code-ai-btn';
     aiBtn.setAttribute('type', 'button');
     aiBtn.setAttribute('title', t('ai.auditCode') || 'AI Audit');
-    aiBtn.innerHTML = `🔍 <span>${(t('ai.auditCode') || 'AI 剖析').replace(/^🔍\s*/, '')}</span>`;
+    aiBtn.textContent = t('ai.auditCode').replace(/^🔍\s*/, '');
     aiBtn.onclick = (e) => {
       e.stopPropagation();
       const code = cb.querySelector('code')?.textContent || '';
@@ -5777,17 +5625,25 @@ function attachCodeAITools() {
       sendAIMessage(prompt);
     };
 
-    toolbar.appendChild(sizeBtn);
-    toolbar.appendChild(fsBtn);
-    toolbar.appendChild(copyBtn);
-    toolbar.appendChild(aiBtn);
+    const language = document.createElement('span');
+    language.className = 'code-language';
+    language.textContent = cb.querySelector('code')?.className.match(/language-([\w-]+)/)?.[1] || 'code';
+    toolbar.append(language, copyBtn);
+    const more = document.createElement('details');
+    more.className = 'code-more';
+    const summary = document.createElement('summary');
+    summary.textContent = t('code.moreTools');
+    const extra = document.createElement('div');
+    extra.className = 'code-extra';
+    extra.append(sizeBtn, fsBtn, aiBtn);
+    more.append(summary, extra);
 
     // 5. Run in Practice Lab
     const runBtn = document.createElement('button');
     runBtn.className = 'code-tool-btn code-run-btn';
     runBtn.setAttribute('type', 'button');
     runBtn.setAttribute('title', t('code.runInPractice') || 'Run in Practice Lab');
-    runBtn.innerHTML = `🚀 <span>${t('code.runInPractice') || '在练习场运行'}</span>`;
+    runBtn.textContent = t('code.tryExample');
     const runnable = cb.querySelector('code.language-python[data-expected]');
     if (runnable) {
       runBtn.onclick = (e) => {
@@ -5808,6 +5664,7 @@ function attachCodeAITools() {
     }
 
 
+    toolbar.append(more);
     cb.insertBefore(toolbar, cb.firstChild);
 
     // 6. Fold long code blocks (>26 lines)
@@ -6025,6 +5882,7 @@ function applyTargetTrack(trackId, cardEl) {
   try {
     localStorage.setItem('cyberedu_target_track', trackId);
     renderLearningPath();
+    refreshSurfaceMotion();
   } catch (e) {}
   document.querySelectorAll('.diag-track-card').forEach(c => c.classList.remove('active'));
   if (cardEl) cardEl.classList.add('active');
@@ -6169,21 +6027,11 @@ async function initApp() {
     renderCTF();
     updateSidebar();
     updateStatusBar();
-    initCyberLetters();
-    setTimeout(tickTypewriter,2800);
-    setTimeout(triggerCountUp, 4500);
+    initSurfaceMotion();
   } catch(e) { console.error('Init error:', e); }
   // Route based on URL hash if present, otherwise default to home
-  const isDirectHash = routeFromHash() !== 'home';
-  try { initCyberLetters(); } catch(e) { console.error('CyberLetters error:', e); }
-  const introAlreadySeen = (() => {
-    try { return sessionStorage.getItem('cyberedu_intro_seen') === '1'; } catch(e) { return false; }
-  })();
-  if (!isDirectHash && !introAlreadySeen && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('reduced-motion')) {
-    playIntro();
-  } else {
-    skipIntro(true);
-  }
+  routeFromHash();
+  skipIntro(true);
 }
 
 function routeFromHash() {
