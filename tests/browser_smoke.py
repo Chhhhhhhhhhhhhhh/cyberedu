@@ -94,7 +94,7 @@ class StaticSite(http.server.SimpleHTTPRequestHandler):
 
 def http_guards(base, enabled):
     session = json.loads(request(base, "/api/session")[1])
-    for name in ("login-sample.log", "capture.pcap", "landscape.png"):
+    for name in ("login-sample.log", "capture.pcap", "landscape.png", "sql-filter-lab.py", "ssh-triage.log"):
         status, body = request(base, "/training/" + name)
         assert status == 200 and body == (ROOT / "training" / name).read_bytes()
     for font in (ROOT / "assets/fonts").glob("*.woff2"):
@@ -251,18 +251,19 @@ def smoke(browser, static, local, app):
     page.wait_for_function("pendingBase === null && !savingProgress")
     assert "prog-01-03" in json.loads(request(local, "/api/progress")[1])["completedSections"]
 
-    open_view(public, "hub/websec/web-01-02")
+    open_view(public, "hub/websec/web-04-02")
     page.evaluate("setLang('zh')")
-    quiz = page.locator("#cp-web-01-02-0")
+    quiz = page.locator("#cp-web-04-02-0")
     expect(quiz.locator(".checkpoint-option")).to_have_count(4)
-    expect(quiz).to_contain_text("<script>")
-    correct = page.evaluate("SECTION_CHECKPOINTS['web-01-02'][0].answer")
+    expect(quiz).to_contain_text('<input value="...">')
+    expect(quiz.locator("input")).to_have_count(0)
+    correct = page.evaluate("SECTION_CHECKPOINTS['web-04-02'][0].answer")
     quiz.locator(f'[data-opt="{correct}"]').click()
     expect(quiz.locator(".checkpoint-explanation")).to_be_visible()
     page.locator(".section-nav .next-btn").click()
-    expect(page).to_have_url(re.compile(r'#hub/websec/web-01-03$'))
+    expect(page).to_have_url(re.compile(r'#hub/websec/web-04-03$'))
     page.go_back()
-    expect(page.locator("#cp-web-01-02-0")).to_be_visible()
+    expect(page.locator("#cp-web-04-02-0")).to_be_visible()
 
     page.set_viewport_size({"width":390,"height":844})
     open_view(public, "hub/programming/prog-01-01")
@@ -277,7 +278,7 @@ def smoke(browser, static, local, app):
         page.reload(wait_until="domcontentloaded")
         expect(page.locator(".complete-btn")).to_be_visible()
         assert page.evaluate("""async()=> (await Promise.all(
-          ['login-sample.log','capture.pcap','landscape.png'].map(async name=>{
+          ['login-sample.log','capture.pcap','landscape.png','sql-filter-lab.py','ssh-triage.log'].map(async name=>{
             const res=await fetch('training/'+name); return res.ok && (await res.arrayBuffer()).byteLength>0;
           }))).every(Boolean)""")
         assert page.evaluate("""async()=> (await Promise.all(

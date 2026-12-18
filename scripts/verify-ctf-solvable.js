@@ -35,17 +35,29 @@ for (const id of artifactIds) {
 
 // Extract from the downloadable files, not descriptions or worked answers.
 {
+  const assert = require('node:assert/strict');
   const data = require('fs').readFileSync(require('path').join(__dirname, '../training/capture.pcap'));
-  require('assert').strictEqual(data.readUInt32LE(0), 0xa1b2c3d4);
+  assert.equal(data.readUInt32LE(0), 0xa1b2c3d4);
   let offset = 24, stream = '';
+  const initialSyns = [];
   while (offset < data.length) {
     const length = data.readUInt32LE(offset+8);
     const frame = data.subarray(offset+16, offset+16+length);
-    require('assert').strictEqual(frame.readUInt16BE(12), 0x0800);
+    assert.equal(frame.readUInt16BE(12), 0x0800);
     const ip = 14, tcp = ip+(frame[ip] & 15)*4;
-    if (frame[ip+9] === 6) stream += frame.subarray(tcp+(frame[tcp+12] >> 4)*4).toString('ascii');
+    if (frame[ip+9] === 6) {
+      if ((frame[tcp+13] & 0x12) === 0x02) {
+        const source = Array.from(frame.subarray(ip+12, ip+16)).join('.');
+        const destination = Array.from(frame.subarray(ip+16, ip+20)).join('.');
+        initialSyns.push([source, frame.readUInt16BE(tcp), destination, frame.readUInt16BE(tcp+2)]);
+      }
+      stream += frame.subarray(tcp+(frame[tcp+12] >> 4)*4).toString('ascii');
+    }
     offset += 16+length;
   }
+  assert.deepEqual(initialSyns, [['192.0.2.10', 49152, '192.0.2.20', 80]]);
+  assert.match(stream, /^GET \/report\.txt HTTP\/1\.1\r\n/);
+  assert.match(stream, /\r\n\r\nHTTP\/1\.1 200 OK\r\n/);
   const flag = stream.match(/X-Backup-Note: (flag\{[a-z0-9_]+\})/i)?.[1];
   report('ctf-006', 'pcap-http-header', flag, !!flag && okHash('ctf-006',flag));
 }

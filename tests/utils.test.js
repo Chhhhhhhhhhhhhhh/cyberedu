@@ -620,21 +620,20 @@ module.exports = async function() {
   describe('Interactive Training Platform Engine', function() {
     const engine = require('../script.js');
 
-    it('should correctly simulate SQL injection bypass in vulnerable mode', function() {
-      const bypass = engine.simulateSQLQuery("admin' OR '1'='1", 'anything', 'vuln');
-      assert.strictEqual(bypass.injected, true);
-      assert.ok(bypass.results.length > 0, 'Should return records on auth bypass');
-
-      const union = engine.simulateSQLQuery("' UNION SELECT 1,username,password FROM users--", '', 'vuln');
-      assert.strictEqual(union.injected, true);
-      assert.ok(union.results.some(r => r.email.includes('LEAKED')));
+    it('applies the stock condition to both branches when grouped', function() {
+      const ungrouped = engine.evaluateSQLFilter('network', "Reader's Guide", false);
+      const grouped = engine.evaluateSQLFilter('network', "Reader's Guide", true);
+      assert.deepStrictEqual(ungrouped.results, ['Field Notes', 'Packet Basics', "Reader's Guide"]);
+      assert.deepStrictEqual(grouped.results, ['Packet Basics', "Reader's Guide"]);
     });
 
-    it('should neutralize SQL injection in parameterized safe mode', function() {
-      const safe = engine.simulateSQLQuery("admin' OR '1'='1", 'anything', 'safe');
-      assert.strictEqual(safe.injected, false);
-      assert.strictEqual(safe.results.length, 0, 'Parameterized query must treat input as literal');
-      assert.ok(safe.sql.includes('? AND password = ?'));
+    it('models titles containing quotes as literal parameters', function() {
+      const exact = engine.evaluateSQLFilter('other', "Reader's Guide", true);
+      const different = engine.evaluateSQLFilter('other', 'Missing Book', true);
+      assert.deepStrictEqual(exact.results, ["Reader's Guide"]);
+      assert.deepStrictEqual(different.results, []);
+      assert.strictEqual(exact.sql, different.sql);
+      assert.deepStrictEqual(exact.params, ['other', "Reader's Guide"]);
     });
 
     it('should correctly simulate XSS filtering and entity escaping', function() {

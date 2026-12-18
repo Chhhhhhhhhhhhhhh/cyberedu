@@ -2076,6 +2076,7 @@ pre[class*="language-"]{background:rgba(2,2,6,0.9) !important;color:var(--text-d
 .sandbox-sql-code {
   color: #a5b4fc;
 }
+#sandbox-sqli .sandbox-sql-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sandbox-sql-code .injected {
   color: var(--color-red);
   background: rgba(255, 68, 102, 0.15);
@@ -3964,7 +3965,7 @@ body.zen-mode #hub-reading-options { display: none; }
 .lesson-task button, .quiz-retry { cursor: pointer; margin-top: 12px; min-height: 44px; padding: 8px 16px; color: var(--color-cyan); border: 1px solid var(--border-mid); border-radius: 6px; }
 .task-feedback { min-height: 1.8em; font-size: 14px; margin-top: 12px; }
 .lesson-sources, .advanced-reading { margin: 24px 0; font-size: 14px; border-top: 1px solid var(--border-subtle); padding-top: 16px; }
-.advanced-reading summary { cursor: pointer; color: var(--text-dim); min-height: 44px; }
+.advanced-reading summary, .lesson-sources summary { cursor: pointer; color: var(--text-dim); min-height: 44px; }
 .article-content .expected-output { color: var(--text-main); background: var(--bg-panel); }
 .article-content .callout, .article-content .summary-box { color: var(--text-main); background: var(--surface-tint); }
 .review-list { display: grid; gap: 12px; margin-top: 14px; }

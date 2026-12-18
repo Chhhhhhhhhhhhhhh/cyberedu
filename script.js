@@ -1501,81 +1501,36 @@ function bindGlossaryEvents() {
 // ============================================================
 // CTF & SECTION CROSS-LINKING SYSTEM
 // ============================================================
-const SECTION_CTF_MAP = {
-  // Programming Fundamentals
-  'prog-02-01': 'ctf-025', // Log Analysis: SSH Brute Force
-  'prog-04-01': 'ctf-013', // Pointer & Memory -> Stack Overflow 101
-  'prog-04-02': 'ctf-013', // Memory Vulnerabilities -> Stack Overflow 101
-  'prog-06-01': 'ctf-005', // RegEx -> Where's The Flag?
-
-  // Computer Networking
-  'net-01-02': 'ctf-006', // TCP Handshake -> Pcap Analysis
-  'net-02-01': 'ctf-006',
-  'net-02-02': 'ctf-006',
-  'net-03-03': 'ctf-022', // Packet Capture -> Pcap Analysis
-  'net-03-01': 'ctf-022', // DNS Protocol -> DNS Tunneling Detection
-  'net-04-01': 'ctf-016', // HTTP In-depth -> PHP Type Juggling
-
-  // Cryptography
-  'crypto-01-01': 'ctf-002', // Caesar -> ROT-What?
-  'crypto-01-02': 'ctf-017', // Vigenere -> Vigenere Cipher
-  'crypto-02-01': 'ctf-018', // DES to AES -> AES-ECB Cut & Paste
-  'crypto-03-01': 'ctf-001', // RSA In-depth -> Baby RSA
-  'crypto-03-02': 'ctf-007', // RSA CTF Attacks -> Fermat's Gift
-  'crypto-04-01': 'ctf-009', // Hash MD5/SHA -> Base64 x N
-
-  // Web Security
-  'web-01-01': 'ctf-003', // SQLi -> Login Bypass
-  'web-02-01': 'ctf-008', // Command Injection -> Command Injection 101
-  'web-04-01': 'ctf-004', // XSS -> XSS Hunter
-  'web-05-03': 'ctf-020', // SSRF -> SSRF 101
-  'web-06-01': 'ctf-019', // File Upload -> File Upload Bypass
-  'web-07-01': 'ctf-016', // Deserialization -> PHP Type Juggling
-  'web-08-01': 'ctf-012', // SSTI -> SSTI Detective
-
-  // Penetration Testing
-  'pentest-01-01': 'ctf-026', // Recon Methodology -> Filesystem Timeline Forensics
-  'pentest-02-01': 'ctf-027', // Privilege Escalation -> Format String
-
-  // Malware Analysis
-  'malw-01-02': 'ctf-010', // Static & Dynamic Analysis -> ELF Beginner
-  'malw-02-01': 'ctf-015', // YARA Rules -> Memory Dump Analysis
-
-  // CTF Guide
-  'ctfg-02-01': 'ctf-028', // Buffer Overflow Zero to Hero -> ROP Chain Basics
-  'ctfg-03-01': 'ctf-014', // Ghidra Reverse Engineering -> XOR Madness
-  'ctfg-05-01': 'ctf-021'  // Forensics Fundamentals -> Image Steganography
-};
-
+// Shared by the challenge dialog and the related activity in the lesson.
 const CTF_SECTION_MAP = {
-  'ctf-001': 'crypto-03-01',
+  'ctf-001': 'crypto-03-02',
   'ctf-002': 'crypto-01-01',
   'ctf-003': 'web-01-01',
   'ctf-004': 'web-04-01',
-  'ctf-005': 'prog-06-01',
+  'ctf-005': 'ctfg-01-03',
   'ctf-006': 'net-02-01',
-  'ctf-007': 'crypto-03-02',
+  'ctf-007': 'crypto-03-03',
   'ctf-008': 'web-02-01',
-  'ctf-009': 'crypto-04-01',
-  'ctf-010': 'malw-01-02',
-  'ctf-011': 'crypto-03-02',
+  'ctf-009': 'ctfg-05-01',
+  'ctf-010': 'malw-02-02',
+  'ctf-011': 'ctfg-05-02',
   'ctf-012': 'web-08-01',
-  'ctf-013': 'prog-04-02',
-  'ctf-014': 'ctfg-03-01',
-  'ctf-015': 'malw-02-01',
-  'ctf-016': 'web-07-01',
+  'ctf-013': 'ctfg-02-01',
+  'ctf-014': 'prog-07-01',
+  'ctf-015': 'dfir-04-02',
+  'ctf-016': 'ctfg-04-01',
   'ctf-017': 'crypto-01-02',
-  'ctf-018': 'crypto-02-01',
+  'ctf-018': 'crypto-02-03',
   'ctf-019': 'web-06-01',
   'ctf-020': 'web-05-03',
-  'ctf-021': 'ctfg-05-01',
-  'ctf-022': 'net-03-01',
+  'ctf-021': 'ctfg-06-01',
+  'ctf-022': 'net-03-03',
   'ctf-023': 'ctfg-03-01',
-  'ctf-024': 'malw-01-02',
-  'ctf-025': 'prog-02-01',
-  'ctf-026': 'pentest-01-01',
-  'ctf-027': 'pentest-02-01',
-  'ctf-028': 'ctfg-02-01'
+  'ctf-024': 'ctfg-03-01',
+  'ctf-025': 'dfir-02-03',
+  'ctf-026': 'dfir-03-03',
+  'ctf-027': 'ctfg-02-03',
+  'ctf-028': 'ctfg-02-02'
 };
 
 const CTF_QUICK_PAYLOADS = {
@@ -1620,8 +1575,12 @@ const CTF_QUICK_PAYLOADS = {
   ]
 };
 
+function getCTFMaterialType(challenge) {
+  return challenge.materialType || (challenge.simulated ? 'simulation' : '');
+}
+
 function renderSectionCTFCard(sectionId) {
-  const ctfId = SECTION_CTF_MAP[sectionId];
+  const ctfId = Object.keys(CTF_SECTION_MAP).find(id => CTF_SECTION_MAP[id] === sectionId);
   if (!ctfId || typeof CTF_CHALLENGES === 'undefined') return '';
   const c = CTF_CHALLENGES.find(x => x.id === ctfId);
   if (!c) return '';
@@ -1633,6 +1592,7 @@ function renderSectionCTFCard(sectionId) {
   const descSnippet = desc ? (desc.length > 120 ? desc.slice(0, 118) + '...' : desc) : '';
   const stars = Array.from({ length: 5 }, (_, i) => `<span style="color:${i < c.difficulty ? 'var(--color-green)' : 'var(--text-muted)'}">★</span>`).join('');
   const badgeTitle = t('section.ctfLab');
+  const materialType = getCTFMaterialType(c);
   const statusText = isSolved ? t('section.ctfSolved') : t('section.ctfUnsolved');
   const btnText = isSolved ? t('section.ctfReplayBtn') : t('section.ctfSolveBtn');
 
@@ -1648,6 +1608,7 @@ function renderSectionCTFCard(sectionId) {
           <p class="section-ctf-desc">${_escHtml(descSnippet)}</p>
           <div class="section-ctf-tags">
             <span class="badge">${_escHtml(c.category)}</span>
+            ${materialType ? `<span class="badge material-type">${t('ctf.' + materialType)}</span>` : ''}
             <span class="badge cyan">${stars}</span>
             <span class="badge green">${c.points} pts</span>
           </div>
@@ -1680,12 +1641,13 @@ function renderCTF() {
   const filtered = ctfFilter === 'all' ? CTF_CHALLENGES : CTF_CHALLENGES.filter(c => c.category === ctfFilter);
   grid.innerHTML = filtered.map((c, index) => {
     const solved = userProgress.ctfSolved.includes(c.id);
+    const materialType = getCTFMaterialType(c);
     const stars = Array.from({length:5}, (_,i) => `<span class="${i<c.difficulty?'f':''}">★</span>`).join('');
     return `<button type="button" class="ctf-card reveal ${solved?'solved':''}" style="--reveal-delay: ${(index % 4)*35}ms" onclick="openCTF('${c.id}')">
       <div class="ctf-title">${esc(currentLang === 'en' ? (c.titleEn || c.title) : c.title)}${(c.materialType!=='case' && (c.codeable||c.category==='Crypto'))?' <span style="font-size:9px;opacity:0.5;margin-left:4px">⌨</span>':''}${(c.simulated||c.category==='Web')?' <span style="font-size:9px;opacity:0.5;margin-left:4px">⌐</span>':''}</div>
       <div class="ctf-meta">
         <span class="badge">${c.category}</span>
-        ${c.materialType ? '<span class="badge material-type">' + t('ctf.' + c.materialType) + '</span>' : ''}
+        ${materialType ? '<span class="badge material-type">' + t('ctf.' + materialType) + '</span>' : ''}
         <span class="badge cyan diff-stars">${stars}</span>
         <span class="badge green">${c.points} pts</span>
       </div>
@@ -1757,9 +1719,10 @@ function openCTF(id) {
   document.getElementById('modal-desc').textContent = currentLang==='en' && c.descEn ? c.descEn : c.desc;
   const material = document.getElementById('ctf-material-info');
   material.replaceChildren();
-  if (c.materialType) {
+  const materialType = getCTFMaterialType(c);
+  if (materialType) {
     const note = document.createElement('p');
-    note.textContent = t('ctf.' + c.materialType + 'Note');
+    note.textContent = t('ctf.' + materialType + 'Note');
     material.append(note);
   }
   if (c.artifact) {
@@ -4587,46 +4550,24 @@ function initAIChat() {
 
 // ── Pure Simulator Logic (Node & Browser Compatible) ──
 
-function simulateSQLQuery(username, password, mode) {
-  const u = username || '';
-  const p = password || '';
-  if (mode === 'safe') {
-    const isExact = (u === 'admin' && p === 'admin123');
-    return {
-      mode: 'safe',
-      sql: 'SELECT * FROM users WHERE username = ? AND password = ?',
-      params: [u, p],
-      injected: false,
-      results: isExact
-        ? [{ id: 1, username: 'admin', role: 'administrator', email: 'admin@cybershop.local' }]
-        : []
-    };
-  }
-  const rawSql = `SELECT * FROM users WHERE username = '${u}' AND password = '${p}'`;
-  const isBypassed = /'(\s*or\s*|\s*\|\|\s*)('?[^'\s]+'?|\d+)\s*=\s*('?[^'\s]+'?|\d+)/i.test(u) ||
-                     /admin'(\s*--|\s*#)/i.test(u);
-  const isUnion = /union\s+select/i.test(u);
-  
-  let results = [];
-  if (isUnion) {
-    results = [
-      { id: 1, username: 'admin', role: 'administrator', email: 'admin@cybershop.local' },
-      { id: 2, username: 'root_shadow', role: 'db_root', email: 'hash:$6$qZ7$eX... (LEAKED!)' }
-    ];
-  } else if (isBypassed) {
-    results = [
-      { id: 1, username: 'admin', role: 'administrator', email: 'admin@cybershop.local' },
-      { id: 2, username: 'bob', role: 'staff', email: 'bob@cybershop.local' }
-    ];
-  } else if (u === 'admin' && p === 'admin123') {
-    results = [{ id: 1, username: 'admin', role: 'administrator', email: 'admin@cybershop.local' }];
-  }
-  return {
-    mode: 'vuln',
-    sql: rawSql,
-    injected: isBypassed || isUnion,
-    results
-  };
+const SQL_DEMO_BOOKS = [
+  { title: 'Field Notes', category: 'network', inStock: false },
+  { title: 'Packet Basics', category: 'network', inStock: true },
+  { title: "Reader's Guide", category: 'security', inStock: true }
+];
+
+function evaluateSQLFilter(category, title, grouped) {
+  const predicate = grouped
+    ? '(category = ? OR title = ?) AND in_stock = 1'
+    : 'category = ? OR title = ? AND in_stock = 1';
+  const results = SQL_DEMO_BOOKS.filter(book => {
+    const categoryMatches = book.category === category;
+    const titleMatches = book.title === title;
+    return grouped
+      ? (categoryMatches || titleMatches) && book.inStock
+      : categoryMatches || (titleMatches && book.inStock);
+  }).map(book => book.title);
+  return { sql: 'SELECT title FROM books WHERE ' + predicate, params: [category, title], results };
 }
 
 function simulateXSS(payload, mode) {
@@ -4753,7 +4694,7 @@ function evaluateDiagnosticTrack(scores) {
 
 // ── Browser UI Rendering Handlers ──
 
-let currentSqliMode = 'vuln';
+let currentSQLFilterGrouping = false;
 let currentXssMode = 'raw';
 let currentCmdMode = 'vuln';
 
@@ -4763,7 +4704,7 @@ function renderPlaygrounds(sectionContentKey) {
   if (!article) return;
   const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
 
-  // 1. SQL Injection Sandbox in web-01-01
+  // 1. SQL filter and parameter-binding model
   if (sectionContentKey === 'web-01-01' && !document.getElementById('sandbox-sqli')) {
     const box = document.createElement('div');
     box.id = 'sandbox-sqli';
@@ -4771,46 +4712,38 @@ function renderPlaygrounds(sectionContentKey) {
     box.innerHTML = `
       <div class="sandbox-header">
         <div class="sandbox-title-wrap">
-          <span class="sandbox-badge">LIVE LAB</span>
-          <span class="sandbox-title">${isEn ? '⚡ Micro-Sandbox: SQL Injection vs Prepared Statements' : '⚡ 交互微沙箱：SQL 注入拼接与预编译对比'}</span>
+          <span class="sandbox-title">${t('sqli.title')}</span>
         </div>
         <div class="sandbox-modes">
-          <button class="sandbox-mode-btn active" id="btn-sqli-vuln" onclick="setSQLiMode('vuln')">${isEn ? 'String Concat (Vulnerable)' : '拼接查询 (Vulnerable)'}</button>
-          <button class="sandbox-mode-btn safe-mode" id="btn-sqli-safe" onclick="setSQLiMode('safe')">${isEn ? 'Prepared Statements (Safe)' : '参数化预编译 (Safe)'}</button>
+          <button type="button" class="sandbox-mode-btn" id="btn-sqli-precedence" onclick="setSQLFilterGrouping(false)">${t('sqli.precedence')}</button>
+          <button type="button" class="sandbox-mode-btn" id="btn-sqli-grouped" onclick="setSQLFilterGrouping(true)">${t('sqli.grouped')}</button>
         </div>
       </div>
       <div class="sandbox-body">
         <div class="sandbox-row">
-          <span class="sandbox-label">${isEn ? 'Username (User):' : '用户名 (User):'}</span>
-          <input type="text" id="sqli-user-input" class="sandbox-input" value="admin' OR '1'='1" oninput="updateSQLiSandbox()">
+          <label class="sandbox-label" for="sqli-category-input">${t('sqli.category')}</label>
+          <input type="text" id="sqli-category-input" class="sandbox-input" value="network" maxlength="128" spellcheck="false" autocomplete="off" oninput="updateSQLiSandbox()">
         </div>
         <div class="sandbox-row">
-          <span class="sandbox-label">${isEn ? 'Password (Pass):' : '密码 (Pass):'}</span>
-          <input type="text" id="sqli-pass-input" class="sandbox-input" value="anything" oninput="updateSQLiSandbox()">
-        </div>
-        <div class="sandbox-preset-pills">
-          <span style="font-size:11px;color:var(--text-muted)">${isEn ? 'Quick Payloads:' : '快速注入 Payload:'}</span>
-          <span class="sandbox-pill" onclick="fillSQLi(&quot;admin' OR '1'='1&quot;,&quot;anything&quot;)">' OR '1'='1</span>
-          <span class="sandbox-pill" onclick="fillSQLi(&quot;admin'--&quot;,&quot;&quot;)">admin'--</span>
-          <span class="sandbox-pill" onclick="fillSQLi(&quot;' UNION SELECT 1,username,password FROM users--&quot;,&quot;&quot;)">${isEn ? 'UNION SELECT Leak' : 'UNION SELECT 拖库'}</span>
-          <span class="sandbox-pill" onclick="fillSQLi(&quot;admin&quot;,&quot;admin123&quot;)">${isEn ? 'Valid Admin Login' : '正常账号登录'}</span>
+          <label class="sandbox-label" for="sqli-title-input">${t('sqli.bookTitle')}</label>
+          <input type="text" id="sqli-title-input" class="sandbox-input" value="Reader's Guide" maxlength="128" spellcheck="false" autocomplete="off" oninput="updateSQLiSandbox()">
         </div>
         <div class="sandbox-output-box">
-          <div class="sandbox-output-title">${isEn ? 'Underlying Generated SQL Query:' : '后端生成的实际 SQL 语句:'}</div>
+          <div class="sandbox-output-title">${t('sqli.query')}</div>
           <div id="sqli-sql-preview" class="sandbox-sql-code"></div>
         </div>
         <div class="sandbox-output-box">
-          <div class="sandbox-output-title">${isEn ? 'Database Execution & Result Set:' : '数据库执行与查询结果:'}</div>
-          <div id="sqli-db-result"></div>
+          <div id="sqli-db-result" role="status"></div>
         </div>
       </div>`;
-    const target = article.querySelector('h2') || article.firstChild;
-    if (target) target.parentNode.insertBefore(box, target.nextSibling);
-    updateSQLiSandbox();
+    const slot = article.querySelector('[data-sandbox="sqli"]');
+    if (slot) slot.replaceWith(box);
+    else article.prepend(box);
+    setSQLFilterGrouping(false);
   }
 
-  // 2. XSS Sandbox in web-03-01 / web-01
-  if ((sectionContentKey === 'web-04-01' || sectionContentKey === 'web-03-01' || sectionContentKey === 'web-01') && !document.getElementById('sandbox-xss')) {
+  // 2. XSS Sandbox
+  if (sectionContentKey === 'web-04-01' && !document.getElementById('sandbox-xss')) {
     const box = document.createElement('div');
     box.id = 'sandbox-xss';
     box.className = 'interactive-sandbox';
@@ -4935,67 +4868,28 @@ function renderPlaygrounds(sectionContentKey) {
 
 // ── Playground Interactivity Helpers ──
 
-function setSQLiMode(mode) {
-  currentSqliMode = mode;
-  document.getElementById('btn-sqli-vuln')?.classList.toggle('active', mode === 'vuln');
-  document.getElementById('btn-sqli-safe')?.classList.toggle('active', mode === 'safe');
-  updateSQLiSandbox();
-}
-
-function fillSQLi(u, p) {
-  const uIn = document.getElementById('sqli-user-input');
-  const pIn = document.getElementById('sqli-pass-input');
-  if (uIn) uIn.value = u;
-  if (pIn) pIn.value = p;
+function setSQLFilterGrouping(grouped) {
+  currentSQLFilterGrouping = grouped;
+  for (const choice of ['precedence', 'grouped']) {
+    const button = document.getElementById('btn-sqli-' + choice);
+    const selected = (choice === 'grouped') === grouped;
+    button?.classList.toggle('active', selected);
+    button?.setAttribute('aria-pressed', String(selected));
+  }
   updateSQLiSandbox();
 }
 
 function updateSQLiSandbox() {
-  const u = document.getElementById('sqli-user-input')?.value || '';
-  const p = document.getElementById('sqli-pass-input')?.value || '';
+  const category = document.getElementById('sqli-category-input')?.value || '';
+  const title = document.getElementById('sqli-title-input')?.value || '';
   const prev = document.getElementById('sqli-sql-preview');
   const res = document.getElementById('sqli-db-result');
   if (!prev || !res) return;
 
-  const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
-  const sim = simulateSQLQuery(u, p, currentSqliMode);
-  if (currentSqliMode === 'safe') {
-    prev.innerHTML = `SELECT * FROM users WHERE username = <span class="param-safe">?</span> AND password = <span class="param-safe">?</span>\n<span style="color:#888">// ${isEn ? 'Bound parameters' : '绑定参数'}: [username="${_escHtml(u)}", password="${_escHtml(p)}"]</span>`;
-  } else {
-    prev.innerHTML = `SELECT * FROM users WHERE username = '<span class="${sim.injected ? 'injected' : ''}">${_escHtml(u)}</span>' AND password = '<span class="${sim.injected ? 'injected' : ''}">${_escHtml(p)}</span>'`;
-  }
-
-  if (sim.results.length > 0) {
-    let rows = sim.results.map(r => `
-      <tr class="${sim.injected ? 'leak' : ''}">
-        <td>${r.id}</td>
-        <td><strong>${_escHtml(r.username)}</strong></td>
-        <td><span class="badge ${r.role.includes('admin') || r.role.includes('root') ? 'red' : 'cyan'}">${r.role}</span></td>
-        <td><code>${_escHtml(r.email)}</code></td>
-      </tr>`).join('');
-    const alertMsg = sim.injected
-      ? (isEn ? '🚨 SQL Injection Exploit Successful! Authentication bypassed / database leaked!' : '🚨 成功发生 SQL 注入绕过验证 / 数据泄露！')
-      : (isEn ? '✓ Authentication Successful: Valid user found in database.' : '✓ 验证通过，查询到合法用户');
-    res.innerHTML = `
-      <div class="sandbox-alert ${sim.injected ? 'danger' : 'success'}">
-        <span>${alertMsg}</span>
-      </div>
-      <table class="sandbox-result-table">
-        <thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Email / Hash</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`;
-  } else {
-    const defenseMsg = isEn
-      ? '🛡️ Parameterized Query Protected: User input is treated strictly as literal data. Injection neutralized, 0 rows matched.'
-      : '🛡️ 参数化查询成功防御：输入字符被严格作为普通字面量比对，注入失效，0 行数据匹配。';
-    const failedMsg = isEn
-      ? '○ Login Failed: Username or password did not match any record (0 rows returned).'
-      : '○ 登录失败：用户名或密码未匹配任何记录 (0 rows returned)。';
-    res.innerHTML = `
-      <div class="sandbox-alert ${currentSqliMode === 'safe' && sim.injected ? 'success' : ''}" style="color:var(--text-muted)">
-        <span>${currentSqliMode === 'safe' ? defenseMsg : failedMsg}</span>
-      </div>`;
-  }
+  const result = evaluateSQLFilter(category, title, currentSQLFilterGrouping);
+  prev.textContent = result.sql + '\n' + t('sqli.parameters') + ' ' + JSON.stringify(result.params);
+  const titles = result.results.join(', ');
+  res.textContent = t('sqli.matches', { n: result.results.length }) + (titles ? ' · ' + titles : '');
 }
 
 function setXSSMode(mode) {
@@ -5116,8 +5010,8 @@ function renderDiagrams(sectionContentKey) {
   if (!article) return;
   const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
 
-  // 1. TCP 3-Way Handshake in net-01-01 / net-02
-  if ((sectionContentKey === 'net-01-01' || sectionContentKey === 'net-01-02' || sectionContentKey === 'net-02-01') && !document.getElementById('diagram-tcp')) {
+  // 1. TCP handshake
+  if (sectionContentKey === 'net-01-02' && !document.getElementById('diagram-tcp')) {
     const box = document.createElement('div');
     box.id = 'diagram-tcp';
     box.className = 'interactive-diagram';
@@ -5143,8 +5037,8 @@ function renderDiagrams(sectionContentKey) {
     renderTCPState();
   }
 
-  // 2. Stack Buffer Overflow Visualizer in prog-02-02 / ctfg-01-01
-  if ((sectionContentKey === 'prog-02-02' || sectionContentKey === 'ctfg-01-01') && !document.getElementById('diagram-stack')) {
+  // 2. Illustrative 32-bit stack layout
+  if (sectionContentKey === 'prog-04-03' && !document.getElementById('diagram-stack')) {
     const box = document.createElement('div');
     box.id = 'diagram-stack';
     box.className = 'interactive-diagram';
@@ -5152,19 +5046,19 @@ function renderDiagrams(sectionContentKey) {
       <div class="diagram-header">
         <div class="diagram-title">
           <span class="diagram-badge">INTERACTIVE DIAGRAM</span>
-          <span>${isEn ? 'Stack Buffer Overflow & Return Address Hijack Visualizer' : '栈缓冲区溢出与返回地址劫持演示 (Stack Overflow Visualizer)'}</span>
+          <span>${isEn ? 'Stack buffer writes · 32-bit model' : '栈缓冲区写入 · 32 位示意'}</span>
         </div>
       </div>
       <div class="sandbox-row" style="margin-bottom:12px">
-        <span class="sandbox-label">${isEn ? 'Write to Buffer:' : '写入缓冲区:'}</span>
-        <input type="text" id="stack-input" class="sandbox-input" value="AAAAAAAAAAAAAAAA" oninput="updateStackVisualizer()">
+        <label class="sandbox-label" for="stack-input">${isEn ? 'Input (UTF-8)' : '输入（UTF-8）'}</label>
+        <input type="text" id="stack-input" class="sandbox-input" value="AAAAAAAAAAAAAAAA" maxlength="128" oninput="updateStackVisualizer()">
       </div>
       <div class="sandbox-preset-pills" style="margin-bottom:14px">
         <span style="font-size:11px;color:var(--text-muted)">${isEn ? 'Payload Length:' : '注入长度:'}</span>
         <span class="sandbox-pill" onclick="fillStack('AAAA')">${isEn ? '4 Bytes (Safe)' : '4 字节 (安全)'}</span>
         <span class="sandbox-pill" onclick="fillStack('AAAAAAAAAAAAAAAA')">${isEn ? '16 Bytes (Fill Buffer)' : '16 字节 (填满 Buffer)'}</span>
         <span class="sandbox-pill" onclick="fillStack('AAAAAAAAAAAAAAAA'+'BBBB')">${isEn ? '20 Bytes (Corrupt Saved EBP)' : '20 字节 (覆盖 Saved EBP)'}</span>
-        <span class="sandbox-pill" onclick="fillStack('AAAAAAAAAAAAAAAA'+'BBBB'+'\\x41\\x41\\x41\\x41')">${isEn ? '24 Bytes (Hijack EIP/RIP!)' : '24 字节 (劫持 EIP/RIP!)'}</span>
+        <span class="sandbox-pill" onclick="fillStack('AAAAAAAAAAAAAAAABBBBCCCC')">${isEn ? '24 bytes (overwrite saved return)' : '24 字节（覆盖保存的返回地址）'}</span>
       </div>
       <div class="stack-mem-container" id="stack-mem-display"></div>`;
     const target = article.querySelector('h2') || article.firstChild;
@@ -5298,31 +5192,23 @@ function updateStackVisualizer() {
   if (!container) return;
 
   const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
-  const len = val.length;
-  let bufState = 'safe', ebpState = 'safe', eipState = 'safe';
-  let eipVal = '0x08048450 (&main+42)';
-
-  if (len > 20) {
-    bufState = 'warning';
-    ebpState = 'warning';
-    eipState = 'hijacked';
-    eipVal = '0x41414141 (🔥 HIJACKED!)';
-  } else if (len > 16) {
-    bufState = 'warning';
-    ebpState = 'warning';
-  }
+  const bytes = new TextEncoder().encode(val);
+  const len = bytes.length;
+  const ebpWritten = bytes.subarray(16, 20).length;
+  const returnWritten = bytes.subarray(20, 24).length;
+  const bufState = len > 16 ? 'warning' : 'safe';
+  const ebpState = ebpWritten ? 'warning' : 'safe';
+  const eipState = returnWritten ? 'warning' : 'safe';
 
   const bufLabel = isEn
     ? `${len}/16 Bytes (${len > 16 ? 'Overflow +' + (len - 16) + 'B' : 'Normal'})`
     : `${len}/16 字节 (${len > 16 ? '溢出 ' + (len - 16) + ' 字节' : '正常'})`;
 
-  const ebpLabel = isEn
-    ? (len > 16 ? '⚠️ Corrupted by user input' : 'Saved Base Pointer (0xbffff760)')
-    : (len > 16 ? '⚠️ 已被用户数据篡改' : '原基址指针 (0xbffff760)');
+  const writeLabel = count => count + '/4 ' + (isEn ? 'bytes written' : '字节被写入');
 
   const alertContent = isEn
-    ? '🚨 <strong>Critical Overflow Alert</strong>: Return address (EIP/RIP) overwritten! When "ret" executes, CPU control jumps to attacker-supplied address!'
-    : '🚨 <strong>严重溢出告警</strong>：函数返回地址 (EIP) 已被覆写！当函数执行 ret 指令时，CPU 将跳转至攻击者指定的地址执行任意代码！';
+    ? 'This model copies bytes without a string terminator. A changed return address can also cause a crash.'
+    : '此示意只复制输入字节，没有附加字符串终止符。返回地址改变也可能导致程序崩溃。';
 
   container.innerHTML = `
     <div class="stack-cell ${bufState}">
@@ -5331,13 +5217,13 @@ function updateStackVisualizer() {
     </div>
     <div class="stack-cell ${ebpState}">
       <span>[0xbffff750 - 0xbffff753] Saved EBP (4B)</span>
-      <span>${ebpLabel}</span>
+      <span>${writeLabel(ebpWritten)}</span>
     </div>
     <div class="stack-cell ${eipState}">
       <span>[0xbffff754 - 0xbffff757] Return EIP (4B)</span>
-      <span>${eipVal}</span>
+      <span>${writeLabel(returnWritten)}</span>
     </div>
-    ${len > 20 ? `<div class="sandbox-alert danger" style="margin-top:8px">${alertContent}</div>` : ''}`;
+    <p style="font-size:12px;margin-top:8px">${alertContent}</p>`;
 }
 
 // ── 3. Context-Aware Reading & AI Integrations ──
@@ -6061,7 +5947,7 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location
 // Node.js module export for unit testing
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    simulateSQLQuery,
+    evaluateSQLFilter,
     simulateXSS,
     simulateCmdInj,
     countBitDiff,

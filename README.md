@@ -36,11 +36,11 @@
 
 | Category | Details |
 |----------|---------|
-| 📚 **Atomic Micro-Lessons** | 173 structured micro-lessons across 9 core domains, equipped with "What You'll Learn", reproducible exploit/defense steps, folded exercises, and summary cheatsheets |
+| 📚 **Lessons and references** | 173 lessons across 9 domains, with learning objectives, examples, checkpoints, and summaries |
 | 🌐 **100% Bilingual Manual** | Complete side-by-side English and Chinese technical manuals across all 173 lessons (346 total articles) with one-click seamless switching |
 | 🎯 **346 Interactive Checkpoints** | 2 self-assessment checkpoints per lesson with immediate feedback, detailed technical explanations, and one-click "Ask AI Tutor" |
 | 🛠️ **6 Security Tools & Sandboxes** | Interactive SQLi injection simulator, XSS entity filter tester, Command injection visualizer, Hash avalanche bit analyzer, 5-point Radar skill evaluator, and hands-on Lab Drawer |
-| 🚩 **28 CTF Challenges** | Mathematically and technically verified challenges across Web, Reverse, PWN, Crypto, Misc, and Forensics — SHA-256 hashed verification |
+| 🚩 **28 CTF Challenges** | Derivation puzzles, downloadable exercises, simulations, and case studies across Web, Reverse, PWN, Crypto, Misc, and Forensics |
 | 🎮 **Gamification & Ranks** | 5-tier hacker rank progression (LV.1 Script Kiddie → LV.5 Cyber Sovereign), dynamic EXP engine, daily streaks, unlockable achievements, and celebration effects |
 | 🤖 **AI Tutor & Copilot** | Built-in streaming SSE chat assistant supporting DeepSeek, OpenAI, Qwen, Claude, Ollama, and Groq with full-screen conversation drawer |
 | 💻 **In-Browser Code Playground** | Embedded CodeMirror 5 with syntax highlighting for Python, JS, C, and Bash + 10 exercises with local execution, sample-output checks and a live DNS exercise |
@@ -54,7 +54,7 @@
 
 Start with the five-step Python path and build a small login-log analyzer. The homepage resumes your last lesson; optional advanced material stays collapsed. Reading marks are self-reported, quiz results and in-lesson output exercises are recorded separately, and missed quiz items appear in a persistent review list. A five-question self-check reports answers by topic; it does not measure skill percentages.
 
-The PCAP and PNG challenges now include downloadable synthetic files. Transcript-only tasks are labeled **Case study**. See [content review scope and authoring guidance](docs/content-review.md) for the reviewed lessons and remaining work. Structural checks do not certify the accuracy of every article.
+After the Python starter, write a JSON report from the sample log. The Web module offers a downloadable SQLite exercise and the DFIR module an SSH log analysis task. The CTF library labels simulations and case studies and provides synthetic PCAP and PNG downloads. See the [review scope and verification methods](docs/content-review.md).
 
 ## 📚 9 Core Modules & Curriculum Matrix
 

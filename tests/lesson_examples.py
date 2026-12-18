@@ -1,10 +1,16 @@
-"""Execute the exact beginner examples and SQL predicate shipped to learners."""
+"""Execute published course examples and check the results against their inputs."""
+import ast
+from collections import Counter
+from contextlib import closing
 from html.parser import HTMLParser
 from pathlib import Path
 import json
-import sqlite3
+import re
+import runpy
+import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,38 +35,96 @@ class CodeBlocks(HTMLParser):
             self.current = None
 
 
-def main():
-    count = 0
+def node_json(program, *args, data=None):
+    result = subprocess.run(['node', '-e', program, *args], cwd=ROOT,
+                            input=data, capture_output=True, check=True, encoding='utf-8')
+    return json.loads(result.stdout)
+
+
+def load_pack(module, language):
+    return node_json("process.stdout.write(JSON.stringify(require(process.argv[1])))",
+                     f'./lessons/{module}.{language}.js')
+
+
+def run_example(code, cwd=ROOT):
+    return subprocess.run([sys.executable, '-B', '-c', code], cwd=cwd, capture_output=True,
+                          encoding='utf-8', check=True, timeout=5).stdout.strip()
+
+
+def code_of(lesson, language):
+    return next(code for attrs, code in CodeBlocks(lesson['html']).blocks
+                if attrs.get('class') == 'language-' + language)
+
+
+def check_log_report(language):
+    lessons = load_pack('programming', language)
+    for index in range(1, 6):
+        lesson = lessons[f'prog-01-0{index}']
+        [(attrs, starter)] = [(attrs, code) for attrs, code in CodeBlocks(lesson['html']).blocks
+                             if 'data-expected' in attrs]
+        assert run_example(starter) == attrs['data-expected'], (language, index)
+        assert len(lesson['checkpoints']) == 2 and lesson['task']['fields']
+
+    # As the learner does, save the fifth lesson's parser without its example calls.
+    tree = ast.parse(starter)
+    parser = '\n'.join(ast.unparse(node) for node in tree.body
+                       if isinstance(node, (ast.ImportFrom, ast.FunctionDef)))
+    report = lessons['prog-02-01']
+    with TemporaryDirectory(prefix='cyberedu-log-') as directory:
+        directory = Path(directory)
+        (directory / 'logtool.py').write_text(parser + '\n', encoding='utf-8')
+        shutil.copyfile(ROOT / 'training/login-sample.log', directory / 'login-sample.log')
+        run_example(code_of(report, 'python'), directory)
+        actual = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
+        assert actual == json.loads(code_of(report, 'json'))
+        assert actual == {'failed_by_ip': {'192.0.2.10': 3, '192.0.2.20': 1}, 'rejected': 2}
+
+
+def check_sql():
+    lab = runpy.run_path(str(ROOT / 'training/sql-filter-lab.py'))
+    lab['main']()
+    scenarios = [(category, title, grouped) for _, category, title, _, _ in lab['CASES']
+                 for grouped in (False, True)]
+    modeled = node_json("""
+        const { evaluateSQLFilter } = require('./script.js');
+        const scenarios = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+        process.stdout.write(JSON.stringify(scenarios.map(args => evaluateSQLFilter(...args))));
+    """, data=json.dumps(scenarios))
+    with closing(lab['make_database']()) as db:
+        for model in modeled:
+            actual = sorted(row[0] for row in db.execute(model['sql'], model['params']))
+            assert actual == sorted(model['results']), model
+        for language in ('zh', 'en'):
+            lesson = load_pack('websec', language)['web-01-01']
+            namespace = {'db': db, 'category': 'network', 'title': "Reader's Guide"}
+            exec(code_of(lesson, 'python'), namespace)
+            assert sorted(row[0] for row in namespace['rows']) == ['Packet Basics', "Reader's Guide"]
+
+
+def check_ssh():
+    failures, matches = Counter(), []
+    for line in (ROOT / 'training/ssh-triage.log').read_text(encoding='utf-8').splitlines():
+        event = re.search(r'(Failed|Accepted) password for (?:invalid user )?(\S+) from (\S+) port', line)
+        if event:
+            outcome, account, address = event.groups()
+            if outcome == 'Failed':
+                failures[address, account] += 1
+            elif failures[address, account]:
+                matches.append([address, account, str(failures[address, account])])
+    assert len(matches) == 1 and failures.most_common(1)[0][0][0] != matches[0][0]
     for language in ('zh', 'en'):
-        def pack(module):
-            result = subprocess.run(['node', '-e',
-                f"process.stdout.write(JSON.stringify(require('./lessons/{module}.{language}.js')))"],
-                cwd=ROOT, capture_output=True, check=True)
-            return json.loads(result.stdout)
-        lessons = pack('programming')
-        for index in range(1, 6):
-            lesson = lessons[f'prog-01-0{index}']
-            blocks = [(attrs, code) for attrs, code in CodeBlocks(lesson['html']).blocks if 'data-expected' in attrs]
-            assert len(blocks) == 1
-            attrs, code = blocks[0]
-            result = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, check=True, timeout=5)
-            assert result.stdout.strip() == attrs['data-expected'], (language, index, result.stdout)
-            assert len(lesson['checkpoints']) == 2 and lesson['task']['fields']
-            count += 1
-            if index == 5:
-                sample = (ROOT / 'training/login-sample.log').read_text().splitlines()
-                result = subprocess.run([sys.executable, '-c', code + '\nprint(summarize(' + repr(sample) + '))'],
-                    capture_output=True, text=True, check=True, timeout=5)
-                assert "({'192.0.2.10': 3, '192.0.2.20': 1}, 2)" in result.stdout
-        sql = next(code for attrs, code in CodeBlocks(pack('websec')['web-01-01']['html']).blocks
-                   if code.startswith('SELECT') and "username = 'admin' OR" in code)
-        with sqlite3.connect(':memory:') as db:
-            db.execute('CREATE TABLE users(username TEXT, password TEXT)')
-            db.executemany('INSERT INTO users VALUES (?,?)', [('alice','secret'),('admin','other'),('bob','xxx')])
-            assert {row[0] for row in db.execute(sql)} == {'admin', 'bob'}
-            assert list(db.execute('SELECT * FROM users WHERE username = ? AND password = ?',
-                                   ("admin' OR '1'='1", 'xxx'))) == []
-    print(f'{count} beginner examples, downloaded log results and bilingual SQL precedence passed')
+        lesson = load_pack('dfir', language)['dfir-02-03']
+        assert [field['answer'] for field in lesson['task']['fields']] == matches[0]
+
+
+def main():
+    for language in ('zh', 'en'):
+        check_log_report(language)
+        stack = load_pack('ctf-guide', language)['ctfg-02-01']
+        assert run_example(code_of(stack, 'python')) == '7856341200000000\n8'
+    check_sql()
+    check_ssh()
+    print('Bilingual examples, log reports, SQLite parity, SSH exercise, and stack bytes passed')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,11 @@
+2026-11-15T10:00:02Z lab sshd[201]: Failed password for invalid user guest from 192.0.2.31 port 51001 ssh2
+2026-11-15T10:00:18Z lab sshd[202]: Failed password for deploy from 192.0.2.20 port 53001 ssh2
+2026-11-15T10:00:31Z lab sshd[203]: Accepted publickey for maint from 192.0.2.10 port 52001 ssh2
+2026-11-15T10:01:06Z lab sshd[204]: Failed password for invalid user guest from 192.0.2.31 port 51002 ssh2
+2026-11-15T10:01:15Z lab sshd[205]: Failed password for deploy from 192.0.2.20 port 53002 ssh2
+2026-11-15T10:01:46Z lab sshd[206]: Failed password for invalid user guest from 192.0.2.31 port 51003 ssh2
+2026-11-15T10:02:02Z lab sshd[207]: Failed password for deploy from 192.0.2.20 port 53003 ssh2
+2026-11-15T10:02:19Z lab sshd[208]: Failed password for invalid user guest from 192.0.2.31 port 51004 ssh2
+2026-11-15T10:02:45Z lab sshd[209]: Accepted password for deploy from 192.0.2.20 port 53004 ssh2
+2026-11-15T10:02:46Z lab sshd[209]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
+2026-11-15T10:03:04Z lab sshd[210]: Failed password for invalid user guest from 192.0.2.31 port 51005 ssh2

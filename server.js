@@ -735,6 +735,7 @@ const PUBLIC_FILES = new Set([
   '/assets/fonts/chakra-petch-latin.woff2', '/assets/fonts/zcool-qingke-ui.woff2', '/assets/fonts/jetbrains-mono-latin.woff2',
   '/assets/fonts/chakrapetch-OFL.txt', '/assets/fonts/zcoolqingkehuangyou-OFL.txt', '/assets/fonts/jetbrainsmono-OFL.txt',
   '/training/login-sample.log', '/training/capture.pcap', '/training/landscape.png',
+  '/training/sql-filter-lab.py', '/training/ssh-triage.log',
   '/sitemap.xml', '/docs/og-image.png', '/docs/features-showcase.png', '/README.md', '/README_zh.md',
   ...MODULES.flatMap(m => ['zh', 'en'].map(lang => '/lessons/' + m.id + '.' + lang + '.js'))
 ]);

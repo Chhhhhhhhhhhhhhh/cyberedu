@@ -124,6 +124,45 @@ def learning_experience(browser, public, local):
     page.locator('.diagnostic-results a').first.click()
     expect(page.locator('#hub-title')).to_contain_text('SQL')
 
+    # Confirm the same exercise teaches contrast cases on the page and downloads a runnable copy.
+    go('hub/websec/web-01-01')
+    sandbox = page.locator('#sandbox-sqli')
+    result = sandbox.locator('#sqli-db-result')
+    expect(result).to_have_text("模型匹配 3 行 · Field Notes, Packet Basics, Reader's Guide")
+    sandbox.locator('#btn-sqli-grouped').click()
+    expect(result).to_have_text("模型匹配 2 行 · Packet Basics, Reader's Guide")
+    sandbox.locator('#sqli-category-input').fill('other')
+    expect(result).to_have_text("模型匹配 1 行 · Reader's Guide")
+    sandbox.locator('#sqli-title-input').fill('Missing Book')
+    expect(result).to_have_text('模型匹配 0 行')
+    with page.expect_download() as download:
+        page.locator('#article-body a[download=""]').filter(has_text='sql-filter-lab.py').click()
+    assert download.value.suggested_filename == 'sql-filter-lab.py'
+    assert 'sqlite3.connect(":memory:")' in Path(download.value.path()).read_text(encoding='utf-8')
+
+    # Follow the lesson sequence through the new bridge and submit a real evidence exercise.
+    go('hub/programming/prog-01-05')
+    next_lesson = page.locator('.section-nav .next-btn')
+    expect(next_lesson).to_contain_text('文件读写与 JSON')
+    next_lesson.click()
+    expect(page.locator('#article-body')).to_contain_text('report.json')
+    go('hub/programming/prog-04-03')
+    page.locator('#stack-input').fill('A' * 20 + 'B')
+    expect(page.locator('#stack-mem-display .stack-cell').last).to_contain_text('1/4 字节被写入')
+    go('hub/websec/web-03-01')
+    expect(page.locator('.checkpoint-card').first).to_be_visible()
+    expect(page.locator('#sandbox-xss')).to_have_count(0)
+    go('hub/dfir/dfir-02-03')
+    expect(page.locator('#section-ctf-card')).to_have_attribute('data-ctf-id','ctf-025')
+    with page.expect_download() as download:
+        page.locator('#article-body a[download=""]').filter(has_text='ssh-triage.log').click()
+    assert 'Accepted password for deploy' in Path(download.value.path()).read_text(encoding='utf-8')
+    for index, answer in enumerate(('192.0.2.20', 'deploy', '3')):
+        page.locator(f'#task-field-{index}').fill(answer)
+    page.locator('#lesson-task button').click()
+    page.reload(wait_until='domcontentloaded')
+    expect(page.locator('#lesson-task .task-feedback')).to_contain_text('练习通过')
+
     go('ctf')
     page.locator('[onclick="openCTF(\'ctf-015\')"]').click()
     expect(page.locator('#ctf-material-info')).to_contain_text('案例')
