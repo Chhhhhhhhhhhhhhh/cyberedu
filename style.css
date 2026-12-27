@@ -1891,7 +1891,7 @@ pre[class*="language-"]{background:rgba(2,2,6,0.9) !important;color:var(--text-d
   html:not(.motion-override) *::before, html:not(.motion-override) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   html:not(.motion-override) :is(#city-rain,#celebration-canvas) {
@@ -3601,7 +3601,7 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   scroll-behavior: auto !important;
   animation-duration: 0.001s !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.001s !important;
+  transition: none !important;
 }
 
 /* ===== LIGHT THEME ADJUSTMENTS ===== */

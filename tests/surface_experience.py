@@ -33,13 +33,17 @@ def surface_experience(browser, public):
     page.locator('#topnav .nav-motion').click()
     expect(page.locator('#city-rain')).to_be_hidden()
     expect(city).to_be_visible()
+    # A nonzero duration on * would animate layout changes for a frame on resize.
+    expect(page.locator('.hero')).to_have_css('transition-duration','0s')
     # The cat's feet and roof should survive the cover crop on ultrawide screens.
     for width in (320, 2560):
         page.set_viewport_size({'width':width,'height':900})
-        assert city.evaluate("""el => {
+        bottom, height, scroll_width = city.evaluate("""el => {
             const scale = Math.max(el.clientWidth/el.width, el.clientHeight/el.height);
-            return 646*scale <= el.clientHeight && document.documentElement.scrollWidth <= innerWidth;
+            return [646*scale, el.clientHeight, document.documentElement.scrollWidth];
         }""")
+        assert bottom <= height, (width, bottom, height)
+        assert scroll_width <= width, (width, scroll_width)
     page.set_viewport_size({'width':1440,'height':960})
     page.locator('#topnav .nav-motion').click()
     expect(page.locator('#city-rain')).to_be_visible()
