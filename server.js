@@ -161,6 +161,7 @@ const MIME = {
   '.js':   'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png':  'image/png',
+  '.webp': 'image/webp',
   '.jpg':  'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.svg':  'image/svg+xml',
@@ -732,6 +733,7 @@ function handleCTFVerify(req, res) {
 const PUBLIC_FILES = new Set([
   '/cyberedu.html', '/index.html', '/style.css', '/script.js', '/content.js', '/progress.js',
   '/i18n.js', '/flags-hash.js', '/favicon.svg', '/manifest.json', '/sw.js', '/robots.txt',
+  '/assets/night-city.webp', '/assets/subjects.webp',
   '/assets/fonts/chakra-petch-latin.woff2', '/assets/fonts/zcool-qingke-ui.woff2', '/assets/fonts/jetbrains-mono-latin.woff2',
   '/assets/fonts/chakrapetch-OFL.txt', '/assets/fonts/zcoolqingkehuangyou-OFL.txt', '/assets/fonts/jetbrainsmono-OFL.txt',
   '/training/login-sample.log', '/training/capture.pcap', '/training/landscape.png',

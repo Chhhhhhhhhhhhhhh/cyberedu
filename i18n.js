@@ -1,15 +1,25 @@
 // ============================================================
 // CyberEdu i18n — Internationalization System
 // ============================================================
-let currentLang = 'en';
-try { currentLang = localStorage.getItem('cyberedu_lang_v3') || 'en'; } catch(e) { currentLang = 'en'; }
+const requestedLang = new URLSearchParams(location.search).get('lang');
+let currentLang = navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+try {
+  const savedLang = localStorage.getItem('cyberedu_lang_v3');
+  if (['en', 'zh'].includes(savedLang)) currentLang = savedLang;
+} catch {}
+if (['en', 'zh'].includes(requestedLang)) currentLang = requestedLang;
 
 function setLang(lang) {
   currentLang = lang;
-  localStorage.setItem('cyberedu_lang_v3', lang);
+  try { localStorage.setItem('cyberedu_lang_v3', lang); } catch {}
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang')) {
+    url.searchParams.set('lang', lang);
+    history.replaceState(null, '', url);
+  }
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
   // Update toggle button
-  const btn = document.getElementById('lang-toggle');
+  const btn = document.querySelector('#lang-toggle span');
   if (btn) btn.textContent = lang === 'zh' ? 'EN' : '中';
   // Re-render all i18n elements
   document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -75,25 +85,45 @@ function rerenderCurrentView() {
 // ============================================================
 const LANG = {
   zh: {
+    "nav.lang": "切换至英文",
+    "nav.shortcuts": "快捷键 (?)",
+    "home.eyebrow": "CYBERSECURITY ACADEMY",
+    "home.next": "接下来学",
+    "home.review": "回顾课程",
+    "home.topics": "全部方向",
+    "home.lessons": "{n} 节课",
+    "home.progress": "已读 {done} / {total} 节",
+    "home.subject.programming": "编程基础",
+    "home.subject.network": "计算机网络",
+    "home.subject.cryptography": "密码学",
+    "home.subject.websec": "Web 安全",
+    "home.subject.pentest": "渗透测试",
+    "home.subject.malware": "恶意软件分析",
+    "home.subject.ctf-guide": "CTF 实战",
+    "home.subject.cloudsec": "云与容器安全",
+    "home.subject.dfir": "应急与取证",
+    "search.close": "关闭",
+    "search.type.practice": "练习",
+    "ctf.remaining": "只看未完成",
+    "ctf.none": "这一组挑战已全部完成。",
+    "ctf.solvedLabel": "已完成",
+    "ctf.count": "已完成 {done} / {total}",
+    "ctf.difficulty": "难度 {n} / 5",
+    "home.motionOff": "启用动效",
     "nav.menu": "菜单",
-    "home.headline": "从一个小任务，开始学网安",
-    "home.headlineLead": "从一个小任务",
-    "home.headlineAccent": "开始学网安",
-    "home.panelLabel": "学习终端",
-    "home.pathLabel": "入门路径",
+    "home.headlineLead": "网络安全",
+    "home.headlineAccent": "从实践开始",
+    "practice.return": "← 返回课程",
+    "tool.shift": "偏移量",
+    "tool.copyManually": "已选中，请手动复制",
     "home.pathRead": "已读 {n} / 5",
-    "home.lessonId": "课程",
     "nav.reduceMotion": "减少动效",
     "code.moreTools": "更多",
     "code.tryExample": "试运行",
-    "home.intro": "先用 5 节短课做出一个日志分析小工具，再按兴趣深入。每一步都有例子、练习和反馈。",
-    "home.browse": "浏览全部方向",
-    "home.startLabel": "新手路线 · PYTHON 3",
-    "home.continueLabel": "继续你的学习",
-    "home.firstProject": "做出第一个日志分析小工具",
-    "home.firstProjectHint": "无需先搭靶场。先预测代码结果，再用本机 Python 验证。建议每次完成一节。",
-    "home.continueHint": "接着上次的位置学习；已读章节的下一节也已为你准备好。",
-    "home.startBtn": "从第一节开始",
+    "home.intro": "用 5 节课写出 Python 日志分析工具。\n再探索网络协议、Web 安全与 CTF 挑战。",
+    "home.browse": "课程视图",
+    "home.firstProject": "用 Python 分析登录日志",
+    "home.startBtn": "开始学习",
     "home.step1": "变量",
     "home.step2": "循环",
     "home.step3": "函数",
@@ -155,42 +185,42 @@ const LANG = {
     'head.title': 'CyberEdu — 网络空间安全综合学习站',
 
     // Nav
-    'nav.home': '◈ 首页',
-    'nav.hub': '▸ 学习中心',
-    'nav.practice': '⌨ 练习题',
-    'nav.ctf': '🚩 CTF挑战',
-    'nav.progress': '◉ 进度',
-    'nav.tools': '⚙ 工具箱',
-    'nav.search': '搜索...',
+    "nav.home": "首页",
+    "nav.hub": "学习中心",
+    "nav.practice": "编程练习",
+    "nav.ctf": "CTF 挑战",
+    "nav.progress": "学习进度",
+    "nav.tools": "工具箱",
+    "nav.search": "搜索",
     'nav.theme': '切换主题',
 
     // Search
-    'search.placeholder': '搜索模块、章节、术语...',
-    'search.empty': '输入关键词开始搜索…',
+    "search.placeholder": "搜索课程、练习或术语",
+    "search.empty": "搜索课程、练习、挑战、工具和术语",
     'search.noResult': '没有找到相关内容',
-    'search.type.module': '模块',
-    'search.type.chapter': '章节',
-    'search.type.tool': '工具',
-    'search.type.term': '术语',
+    "search.type.module": "方向",
+    "search.type.chapter": "课程",
+    "search.type.tool": "工具",
+    "search.type.term": "术语",
 
     // Home
     'home.viewProgress': '查看进度',
-    'home.chapters': '知识章节',
-    'home.exercises': '练习题目',
-    'home.ctfChallenges': 'CTF挑战',
-    'home.tools': '安全工具',
-    'home.coreDirections': '九大核心方向',
-    'home.learningPath': '推荐学习路径',
+    "home.chapters": "节课程",
+    "home.exercises": "道练习",
+    "home.ctfChallenges": "个挑战",
+    "home.tools": "个工具",
+    "home.coreDirections": "探索课程",
+    "home.learningPath": "学习路径",
     'home.resumeLearning': '继续上次学习',
     'home.resumeSub': '回到上次停下的地方，保持学习心流',
-    'home.continueBtn': '继续学习',
+    "home.continueBtn": "继续学习",
     'home.secProgress': '小节',
 
     // Learning path stages
-    'path.stage1': 'STAGE 1 — 基础夯实',
-    'path.stage2': 'STAGE 2 — 安全原理',
-    'path.stage3': 'STAGE 3 — 实战进阶',
-    'path.stage4': 'STAGE 4 — 综合对抗',
+    "path.stage1": "编程与网络基础",
+    "path.stage2": "应用安全",
+    "path.stage3": "系统与云安全",
+    "path.stage4": "分析与综合实践",
 
     // Hub
     'hub.breadcrumb': '学习中心',
@@ -247,7 +277,7 @@ const LANG = {
     'code.runError': '// 运行错误',
     'code.expectedRef': '// 预期输出参考：',
     'code.matchOk': '✓ 输出与预期一致！',
-    'code.selfTest': '// 自测验证模式',
+    'code.selfTest': '查看预期输出',
     'code.selfTestDesc': '在本地 {lang} 环境中运行你的代码，<br>将输出与下方预期结果对比：',
     'code.expectedOutput': '// 预期输出：',
     'code.runCodeCompare': '运行代码后对比输出',
@@ -258,7 +288,7 @@ const LANG = {
 
     // CTF
     'ctf.breadcrumb': 'CTF 在线挑战',
-    'ctf.title': 'CTF 挑战题库',
+    'ctf.title': 'CTF 挑战',
     'ctf.solve': '提交 Flag',
     'ctf.flagPlaceholder': 'flag{...}',
     'ctf.descTab': '题目描述',
@@ -282,7 +312,7 @@ const LANG = {
 
     // Progress
     'progress.breadcrumb': '个人中心',
-    'progress.title': '学习进度仪表盘',
+    'progress.title': '学习进度',
     'progress.export': '↓ 导出进度',
     'progress.import': '↑ 导入进度',
     'progress.exportConfirm': '暂无进度数据可导出',
@@ -334,10 +364,10 @@ const LANG = {
 
     // Tools
     'tools.breadcrumb': '安全工具',
-    'tools.title': '内置安全工具箱',
+    'tools.title': '安全工具箱',
 
     // Sidebar practice
-    'sidebar.practice': '📝 练习题目',
+    'sidebar.practice': '编程练习',
 
     // Timeline
     'timeline.completed': "已阅读：",
@@ -392,7 +422,7 @@ const LANG = {
     'shortcuts.nextSec': '跳转下一小节',
     'shortcuts.close': '关闭弹窗 / 浮层',
     'shortcuts.coding': '实训与答题',
-    'shortcuts.run': '运行代码 / 提交 Payload',
+    'shortcuts.run': '查看预期输出或运行练习代码',
     'shortcuts.prevPrac': '上一道练习题',
     'shortcuts.nextPrac': '下一道练习题',
     'shortcuts.ai': '智能助手',
@@ -411,7 +441,7 @@ const LANG = {
     'rank.maxRank': '已达巅峰段位',
     'rank.level': '段位',
     'rank.badgesUnlocked': '已解锁勋章',
-    'rank.script_kiddie': '脚本小子',
+    'rank.script_kiddie': '新锐学员',
     'rank.script_kiddie.sub': '初探黑客门径 // Initial Access',
     'rank.script_kiddie.clearance': '等级 1 · 公开访问',
     'rank.security_enthusiast': '安全狂热者',
@@ -447,7 +477,7 @@ const LANG = {
     'ach.unstoppable.title': '心流特工',
     'ach.unstoppable.desc': '持续专注学习，保持连续 3 天签到打卡',
     'ach.cyber_polymath.title': '全域特工',
-    'ach.cyber_polymath.desc': '在 7 大核心模块中均完成至少 1 个小节',
+    'ach.cyber_polymath.desc': '每个课程方向至少读完 1 节课',
 
     // Celebration & Motion
     'celebration.compromised': '[ 靶标已被攻陷 // FLAG 验证通过 ]',
@@ -503,7 +533,7 @@ const LANG = {
     // Interactive Platform & Diagnostics
     'diag.bannerTitle': "入门自测与路线选择",
     'diag.bannerDesc': "五道入门题，帮你找出想继续学习的概念。",
-    'diag.startBtn': "做一次入门自测",
+    "diag.startBtn": "入门自测",
     'diag.modalTitle': "入门自测结果",
     'diag.trackWhitehat': '白帽 Web 安全工程师路线',
     'diag.trackWhitehatDesc': '主攻 OWASP Top 10 漏洞攻防、业务逻辑安全与企业渗透实战。',
@@ -537,25 +567,45 @@ const LANG = {
   },
 
   en: {
+    "nav.lang": "Switch to Chinese",
+    "nav.shortcuts": "Shortcuts (?)",
+    "home.eyebrow": "INTERACTIVE LEARNING",
+    "home.next": "Up next",
+    "home.review": "Review lessons",
+    "home.topics": "All topics",
+    "home.lessons": "{n} lessons",
+    "home.progress": "{done} of {total} read",
+    "home.subject.programming": "Programming",
+    "home.subject.network": "Networking",
+    "home.subject.cryptography": "Cryptography",
+    "home.subject.websec": "Web security",
+    "home.subject.pentest": "Penetration testing",
+    "home.subject.malware": "Malware analysis",
+    "home.subject.ctf-guide": "CTF essentials",
+    "home.subject.cloudsec": "Cloud security",
+    "home.subject.dfir": "Digital forensics",
+    "search.close": "Close",
+    "search.type.practice": "Exercise",
+    "ctf.remaining": "Unsolved only",
+    "ctf.none": "All challenges in this group are complete.",
+    "ctf.solvedLabel": "Solved",
+    "ctf.count": "{done} of {total} solved",
+    "ctf.difficulty": "Difficulty {n} of 5",
+    "home.motionOff": "Enable motion",
     "nav.menu": "Menu",
-    "home.headline": "Start small. Build your edge.",
-    "home.headlineLead": "Start small.",
-    "home.headlineAccent": "Build your edge.",
-    "home.panelLabel": "LEARNING TERMINAL",
-    "home.pathLabel": "STARTER PATH",
-    "home.pathRead": "{n} / 5 READ",
-    "home.lessonId": "LESSON",
+    "home.headlineLead": "Cybersecurity",
+    "home.headlineAccent": "in practice",
+    "practice.return": "← Back to lesson",
+    "tool.shift": "Shift",
+    "tool.copyManually": "Selected. Copy manually",
+    "home.pathRead": "{n} of 5 read",
     "nav.reduceMotion": "Reduce motion",
     "code.moreTools": "More",
     "code.tryExample": "Try it",
-    "home.intro": "Build a log analysis tool in five short lessons, then explore a subject. Each step includes an example, practice and feedback.",
-    "home.browse": "Browse all subjects",
-    "home.startLabel": "START HERE · PYTHON 3",
-    "home.continueLabel": "YOUR NEXT STEP",
-    "home.firstProject": "Your first log analysis tool",
-    "home.firstProjectHint": "No lab setup needed to begin. Predict the output, then verify it with Python on your computer. Start with one lesson.",
-    "home.continueHint": "Resume your current lesson, or move to the next one after marking it as read.",
-    "home.startBtn": "Start the first lesson",
+    "home.intro": "Build a Python log analyzer in five lessons. Then explore networks, web security and CTF challenges.",
+    "home.browse": "Curriculum view",
+    "home.firstProject": "Analyze sign-in logs with Python",
+    "home.startBtn": "Start learning",
     "home.step1": "Variables",
     "home.step2": "Loops",
     "home.step3": "Functions",
@@ -617,42 +667,42 @@ const LANG = {
     'head.title': 'CyberEdu — Cybersecurity Learning Platform',
 
     // Nav
-    'nav.home': '◈ Home',
-    'nav.hub': '▸ Learning Hub',
-    'nav.practice': '⌨ Exercises',
-    'nav.ctf': '🚩 CTF Challenges',
-    'nav.progress': '◉ Progress',
-    'nav.tools': '⚙ Toolbox',
-    'nav.search': 'Search...',
+    "nav.home": "Home",
+    "nav.hub": "Learn",
+    "nav.practice": "Practice",
+    "nav.ctf": "CTF",
+    "nav.progress": "Progress",
+    "nav.tools": "Tools",
+    "nav.search": "Search",
     'nav.theme': 'Toggle Theme',
 
     // Search
-    'search.placeholder': 'Search modules, chapters, terms...',
-    'search.empty': 'Enter keywords to start searching...',
+    "search.placeholder": "Search lessons, exercises or terms",
+    "search.empty": "Find a lesson, exercise, challenge, tool or term",
     'search.noResult': 'No results found',
-    'search.type.module': 'Module',
-    'search.type.chapter': 'Chapter',
-    'search.type.tool': 'Tool',
-    'search.type.term': 'Term',
+    "search.type.module": "Topic",
+    "search.type.chapter": "Lesson",
+    "search.type.tool": "Tool",
+    "search.type.term": "Term",
 
     // Home
     'home.viewProgress': 'View Progress',
-    'home.chapters': 'Chapters',
-    'home.exercises': 'Exercises',
-    'home.ctfChallenges': 'CTF Challenges',
-    'home.tools': 'Security Tools',
-    'home.coreDirections': 'Nine Core Domains',
-    'home.learningPath': 'Recommended Learning Path',
+    "home.chapters": "lessons",
+    "home.exercises": "exercises",
+    "home.ctfChallenges": "challenges",
+    "home.tools": "tools",
+    "home.coreDirections": "Courses",
+    "home.learningPath": "Learning path",
     'home.resumeLearning': 'Active Learning Session',
     'home.resumeSub': 'Pick up right where you left off',
-    'home.continueBtn': 'CONTINUE',
+    "home.continueBtn": "Continue learning",
     'home.secProgress': 'Sections',
 
     // Learning path stages
-    'path.stage1': 'STAGE 1 — Foundation',
-    'path.stage2': 'STAGE 2 — Security Principles',
-    'path.stage3': 'STAGE 3 — Advanced Practice',
-    'path.stage4': 'STAGE 4 — Comprehensive Skills',
+    "path.stage1": "Foundations",
+    "path.stage2": "Application security",
+    "path.stage3": "Systems and cloud",
+    "path.stage4": "Investigation and practice",
 
     // Hub
     'hub.breadcrumb': 'Learning Hub',
@@ -710,7 +760,7 @@ const LANG = {
     'code.runError': '// Runtime error',
     'code.expectedRef': '// Expected output reference:',
     'code.matchOk': '✓ Output matches expected!',
-    'code.selfTest': '// Self-test mode',
+    'code.selfTest': 'View expected output',
     'code.selfTestDesc': 'Run your code in a local {lang} environment,<br>then compare with the expected output below:',
     'code.expectedOutput': '// Expected output:',
     'code.runCodeCompare': 'Run code then compare output',
@@ -721,7 +771,7 @@ const LANG = {
 
     // CTF
     'ctf.breadcrumb': 'CTF Online Challenges',
-    'ctf.title': 'CTF Challenge Library',
+    'ctf.title': 'CTF challenges',
     'ctf.solve': 'Submit Flag',
     'ctf.flagPlaceholder': 'flag{...}',
     'ctf.descTab': 'Description',
@@ -745,7 +795,7 @@ const LANG = {
 
     // Progress
     'progress.breadcrumb': 'Dashboard',
-    'progress.title': 'Learning Progress Dashboard',
+    'progress.title': 'Learning progress',
     'progress.export': '↓ Export',
     'progress.import': '↑ Import',
     'progress.exportConfirm': 'No progress data to export',
@@ -797,10 +847,10 @@ const LANG = {
 
     // Tools
     'tools.breadcrumb': 'Security Tools',
-    'tools.title': 'Built-in Security Toolbox',
+    'tools.title': 'Security tools',
 
     // Sidebar practice
-    'sidebar.practice': '📝 Exercises',
+    'sidebar.practice': 'Exercises',
 
     // Timeline
     'timeline.completed': "Read: ",
@@ -855,7 +905,7 @@ const LANG = {
     'shortcuts.nextSec': 'Next Section',
     'shortcuts.close': 'Close Any Dialog / Modal',
     'shortcuts.coding': 'Coding & Labs',
-    'shortcuts.run': 'Run Code / Send Payload',
+    'shortcuts.run': 'View expected output or run practice code',
     'shortcuts.prevPrac': 'Previous Exercise',
     'shortcuts.nextPrac': 'Next Exercise',
     'shortcuts.ai': 'AI Assistant',
@@ -874,7 +924,7 @@ const LANG = {
     'rank.maxRank': 'MAX RANK ACHIEVED',
     'rank.level': 'Rank',
     'rank.badgesUnlocked': 'Badges Unlocked',
-    'rank.script_kiddie': 'Script Kiddie',
+    'rank.script_kiddie': 'Recruit',
     'rank.script_kiddie.sub': 'Initial Access // Recon Learner',
     'rank.script_kiddie.clearance': 'Level 1 · Public Clearance',
     'rank.security_enthusiast': 'Security Enthusiast',
@@ -910,7 +960,7 @@ const LANG = {
     'ach.unstoppable.title': 'Flow State Operative',
     'ach.unstoppable.desc': 'Maintain a 3-day learning streak',
     'ach.cyber_polymath.title': 'Full-Spectrum Operator',
-    'ach.cyber_polymath.desc': 'Complete at least 1 section in all 7 modules',
+    'ach.cyber_polymath.desc': 'Read at least one lesson in every subject',
 
     // Celebration & Motion
     'celebration.compromised': '[ TARGET COMPROMISED // FLAG ACCEPTED ]',
@@ -966,7 +1016,7 @@ const LANG = {
     // Interactive Platform & Diagnostics
     'diag.bannerTitle': "Entry self-check & learning paths",
     'diag.bannerDesc': "Five entry questions to help you choose what to study next.",
-    'diag.startBtn': "Take the entry self-check",
+    "diag.startBtn": "Skill check",
     'diag.modalTitle': "Entry self-check results",
     'diag.trackWhitehat': 'White-Hat Web Security Track',
     'diag.trackWhitehatDesc': 'Focus on OWASP Top 10 vulnerabilities, business logic, and practical pentesting.',
@@ -1015,7 +1065,10 @@ document.title = (LANG[currentLang] || LANG.zh)['head.title'] || document.title;
     var val = (LANG[currentLang] || LANG.zh)[el.dataset.i18nTitle];
     if (val) el.title = val;
   });
-  var _btn = document.getElementById('lang-toggle');
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
+  var _btn = document.querySelector('#lang-toggle span');
   if (_btn) _btn.textContent = currentLang === 'zh' ? 'EN' : '中';
   document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
 }

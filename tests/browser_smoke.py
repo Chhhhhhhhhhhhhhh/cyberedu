@@ -136,7 +136,8 @@ def http_guards(base, enabled):
 
 
 def smoke(browser, static, local, app):
-    ctx = browser.new_context(reduced_motion="reduce")
+    # The language toggle below exercises the English-to-Chinese transition.
+    ctx = browser.new_context(reduced_motion="reduce", locale="en-US")
     ctx.set_default_timeout(6500)
     # A verified optional local CDN mirror also exercises the rich editor offline.
     asset_dir = os.environ.get("CYBEREDU_TEST_ASSETS")
@@ -149,7 +150,6 @@ def smoke(browser, static, local, app):
                 return route.fulfill(body=cached.read_bytes(), headers={"Content-Type": mime, "Access-Control-Allow-Origin":"*"})
         route.abort()
     ctx.route("https://**/*", external)
-    ctx.add_init_script("try { sessionStorage.setItem('cyberedu_intro_seen','1') } catch {}")
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -280,6 +280,11 @@ def smoke(browser, static, local, app):
         assert page.evaluate("""async()=> (await Promise.all(
           ['login-sample.log','capture.pcap','landscape.png','sql-filter-lab.py','ssh-triage.log'].map(async name=>{
             const res=await fetch('training/'+name); return res.ok && (await res.arrayBuffer()).byteLength>0;
+          }))).every(Boolean)""")
+        assert page.evaluate("""async()=> (await Promise.all(
+          ['night-city','subjects'].map(async name=>{
+            const res=await fetch('assets/'+name+'.webp');
+            return res.ok && res.headers.get('content-type').startsWith('image/webp') && (await res.blob()).size>0;
           }))).every(Boolean)""")
         assert page.evaluate("""async()=> (await Promise.all(
           ['chakra-petch-latin','zcool-qingke-ui','jetbrains-mono-latin'].map(async name=>{

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" id="home">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' cdnjs.cloudflare.com fonts.googleapis.com; font-src 'self' cdnjs.cloudflare.com fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -15,7 +15,7 @@ try {
 <title>CyberEdu — 网络空间安全综合学习站</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#00ff41">
+<meta name="theme-color" content="#090c15">
 <meta name="description" content="CyberEdu — Interactive enterprise cybersecurity learning platform. 173 chapters covering programming, cryptography, networking, web security, pentesting, cloud & container security, malware analysis, blue team DFIR, and CTF. Bilingual (EN/ZH) with AI tutor.">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Chhhhhhhhhhhhhhh">
@@ -33,15 +33,19 @@ try {
 <link rel="alternate" hreflang="en" href="https://chhhhhhhhhhhhhhh.github.io/cyberedu/?lang=en">
 <link rel="alternate" hreflang="zh" href="https://chhhhhhhhhhhhhhh.github.io/cyberedu/?lang=zh">
 <link rel="alternate" hreflang="x-default" href="https://chhhhhhhhhhhhhhh.github.io/cyberedu/">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Noto+Sans+SC:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<!-- Keep optional editor, highlighting and chart dependencies off the initial path. -->
+<template id="syntax-assets">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" integrity="sha384-06z5D//U/xpvxZHuUz92xBvq3DqBBFi7Up53HRrbV7Jlv7Yvh/MZ7oenfUe9iCEt" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js" integrity="sha384-WJdEkJKrbsqw0evQ4GB6mlsKe5cGTxBOw4KAEIa52ZLB7DDpliGkwdme/HMa5n1m" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js" integrity="sha384-9WmlN8ABpoFSSHvBGGjhvB3E/D8UkNB9HpLJjBQFC2VSQsM1odiQDv4NbEo+7l15" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js" integrity="sha384-gaD4ncierlmWk42Z3BmTp37/z+Dqt8V4Wf74UjTvFeo+M+SgnEI6Ysd98pWhksQv" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js" integrity="sha384-/MKWdycCDliku23mP5sYXbZNuXrzgmQO/jsVxwPFn99dVOaXRyKsqDjarqpueGAp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</template>
+<template id="chart-assets">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha384-DhxhYObIMeMNGyAG7iK11OHzBIKyEIeRL0ad1iFPAOwZB8iirUlTT0O/WJJUk8+o" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</template>
+<template id="editor-assets">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css" integrity="sha384-zaeBlB/vwYsDRSlFajnDd7OydJ0cWk+c2OWybl3eSUf6hW2EbhlCsQPqKr3gkznT" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/material-darker.min.css" integrity="sha384-eZTPTN0EvJdn23s24UDYJmUM2T7C2ZFa3qFLypeBruJv8mZeTusKUAO/j5zPAQ6l" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js" integrity="sha384-BEgQlz0fN4eG0n4jipmUe+nOg65hPY7L0E/lPVRaOPdzAfLPGEbXnpAodHtSnlwM" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -51,6 +55,7 @@ try {
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/shell/shell.min.js" integrity="sha384-dmPRq54XNtYnlnAo7QrwJnZNa5r0JP5gU8z4H0686Cgz37qrR2jmNaDHUXyMI4wn" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/closebrackets.min.js" integrity="sha384-69mJoUoPPF/C7qPs6lLjvXvrt6w225+rmxWqGO3a1glVjITdnnwPQOtG9FRTd2Ni" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js" integrity="sha384-LjCI3E8qhhxXZvu7+FCvqx9eZYSowFvuJ7z54KsgI/BDPGKEuysqCg/vYiKHvC4Y" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</template>
 <link rel="preload" href="assets/fonts/chakra-petch-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -76,99 +81,44 @@ try {
 <!-- SKIP LINK -->
 <a href="#main-content" class="skip-link" data-i18n="a11y.skipToContent">Skip to content</a>
 
-<!-- MATRIX CANVAS -->
-<canvas id="matrix-canvas" aria-hidden="true"></canvas>
-
-<!-- INTRO SCREEN -->
-<script>
-  (function() {
-    try {
-      var h = (window.location.hash || '').replace(/^#\/?/, '').split('/')[0];
-      var seen = sessionStorage.getItem('cyberedu_intro_seen') === '1';
-      var direct = ['hub', 'practice', 'ctf', 'progress', 'tools'].indexOf(h) !== -1;
-      if (seen || direct) {
-        var st = document.createElement('style');
-        st.id = 'intro-early-hide';
-        st.textContent = '#intro-screen { display: none !important; }';
-        document.head.appendChild(st);
-      }
-    } catch(e) {}
-  })();
-</script>
-<div id="intro-screen" aria-hidden="true" onclick="if(typeof skipIntro==='function')skipIntro();else this.style.display='none'">
-  <canvas id="intro-noise"></canvas>
-  <div id="intro-scanlines"></div>
-  <div id="intro-vignette"></div>
-  <div id="intro-bg-grid"></div>
-  <div id="intro-glitch-blocks"></div>
-  <div id="intro-terminal"><div id="intro-log"></div></div>
-  <div id="intro-center">
-    <div id="intro-logo" data-text="CYBEREDU">CYBEREDU</div>
-    <div id="intro-sub">NETWORK SECURITY LEARNING PLATFORM</div>
-    <div id="intro-bar-wrap">
-      <div id="intro-bar"><div id="intro-bar-fill"></div></div>
-      <div id="intro-pct">0%</div>
-    </div>
-    <div id="intro-status">INITIALIZING NEURAL INTERFACE...</div>
-  </div>
-  <div id="intro-skip" role="button" tabindex="0" onclick="event.stopPropagation();if(typeof skipIntro==='function')skipIntro();else document.getElementById('intro-screen').style.display='none'">[ PRESS ANY KEY OR CLICK TO SKIP ]</div>
-  <div id="intro-flash"></div>
-</div>
-<script>
-  (function() {
-    function onEarlyKey() {
-      var intro = document.getElementById('intro-screen');
-      if (intro && intro.style.display !== 'none') {
-        if (typeof skipIntro === 'function') skipIntro();
-        else intro.style.display = 'none';
-      }
-    }
-    window.addEventListener('keydown', onEarlyKey);
-  })();
-</script>
-
 <!-- TOP NAV -->
 <header role="banner">
 <nav id="topnav" role="navigation" aria-label="主导航">
-  <a class="nav-logo" href="#home" aria-label="CyberEdu home">CYBER<span>EDU</span></a>
-  <button id="nav-menu-toggle" aria-controls="nav-menu" aria-expanded="false" data-i18n="nav.menu" onclick="toggleNavigationMenu()">Menu</button>
+  <a class="nav-logo" href="#home" aria-label="CyberEdu"><img src="favicon.svg" width="36" height="36" alt="">CYBER<span>EDU</span></a>
+  <button id="nav-menu-toggle" aria-controls="nav-menu" aria-expanded="false" data-i18n-aria="nav.menu" aria-label="Menu" onclick="toggleNavigationMenu()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <button id="mobile-catalog" aria-controls="sidebar" aria-expanded="false" data-i18n="hub.catalog" onclick="toggleMobileCatalog()">Catalog</button>
   <ul class="nav-links" id="nav-menu">
-    <li><button class="nav-link" data-i18n="nav.home" onclick="navigate('home')">◈ 首页</button></li>
-    <li><button class="nav-link" data-i18n="nav.hub" onclick="navigate('hub')">▸ 学习中心</button></li>
-    <li><button class="nav-link" data-i18n="nav.practice" onclick="navigate('practice')">⌨ 练习题</button></li>
-    <li><button class="nav-link" data-i18n="nav.ctf" onclick="navigate('ctf')">🚩 CTF挑战</button></li>
-    <li><button class="nav-link" data-i18n="nav.progress" onclick="navigate('progress')">◉ 进度</button></li>
-    <li><button class="nav-link" data-i18n="nav.tools" onclick="navigate('tools')">⚙ 工具箱</button></li>
-    <li class="mobile-search-item"><button class="nav-link" data-i18n="nav.search" onclick="closeNavigationMenu();openSearch()">Search</button></li>
+    <li><button class="nav-link" data-i18n="nav.home" onclick="navigate('home')">Home</button></li>
+    <li><button class="nav-link" data-i18n="nav.hub" onclick="navigate('hub')">Learn</button></li>
+    <li><button class="nav-link" data-i18n="nav.practice" onclick="navigate('practice')">Practice</button></li>
+    <li><button class="nav-link" data-i18n="nav.ctf" onclick="navigate('ctf')">CTF</button></li>
+    <li><button class="nav-link" data-i18n="nav.progress" onclick="navigate('progress')">Progress</button></li>
+    <li><button class="nav-link" data-i18n="nav.tools" onclick="navigate('tools')">Tools</button></li>
+    <li class="mobile-search-item"><button class="nav-link" data-i18n="nav.search" onclick="closeNavigationMenu(true);openSearch()">Search</button></li>
+    <li class="mobile-search-item"><button class="nav-link" data-i18n="ai.fab" onclick="closeNavigationMenu(true);toggleAIChat()">AI tutor</button></li>
     <li class="mobile-search-item"><button class="nav-link motion-toggle" onclick="toggleReducedMotion()" aria-pressed="false" data-i18n="nav.reduceMotion">Reduce motion</button></li>
   </ul>
-  <div class="nav-search-wrap">
-    <span class="nav-search-icon" aria-hidden="true">⌕</span>
-    <input class="nav-search" data-i18n-placeholder="nav.search" placeholder="搜索..." id="navSearchInput" aria-label="Search" readonly onclick="openSearch()">
-  </div>
-  <span class="nav-shortcut" aria-hidden="true">CTRL+K</span>
-  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" data-i18n-title="nav.theme" title="切换主题" aria-pressed="false" aria-label="切换亮色/暗色主题">☀</button>
-  <button id="lang-toggle" onclick="setLang(currentLang==='zh'?'en':'zh')">EN</button>
-  <button class="nav-rank-badge" id="nav-rank-badge" onclick="navigate('progress')" data-i18n-title="rank.title" title="特工档案与军衔" aria-label="特工档案与军衔">
-    <span class="rank-indicator-dot"></span>
-    <span class="rank-name-text" id="nav-rank-text">LV.1 RECRUIT</span>
+  <button class="nav-search-wrap" id="navSearchInput" onclick="openSearch()" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span data-i18n="nav.search">Search</span><kbd>Ctrl K</kbd>
   </button>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" data-i18n-title="nav.theme" data-i18n-aria="nav.theme" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></svg></button>
+  <button id="lang-toggle" onclick="setLang(currentLang==='zh'?'en':'zh')" data-i18n-title="nav.lang"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg><span>EN</span></button>
 </nav>
 <canvas id="nav-glitch-canvas" aria-hidden="true"></canvas>
 </header>
 
 <!-- SEARCH OVERLAY -->
-<div id="search-overlay" onclick="closeSearchIfBackdrop(event)" role="dialog" aria-label="搜索" aria-modal="true">
+<dialog id="search-overlay" aria-label="Search" data-i18n-aria="nav.search" onclick="closeSearchIfBackdrop(event)">
   <div class="search-box">
     <div class="search-input-row">
       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input id="search-input" aria-label="Search modules, chapters, and terms" data-i18n-placeholder="search.placeholder" placeholder="搜索模块、章节、术语..." autocomplete="off" oninput="doSearch(this.value)">
-      <span class="search-esc" aria-hidden="true">ESC</span>
+      <input id="search-input" aria-label="Search modules, chapters, and terms" data-i18n-aria="search.placeholder" maxlength="120" role="combobox" aria-controls="search-results" aria-expanded="false" aria-autocomplete="list" data-i18n-placeholder="search.placeholder" placeholder="搜索模块、章节、术语..." autocomplete="off" oninput="doSearch(this.value)">
+      <button class="search-esc" onclick="closeSearch()" data-i18n-aria="search.close">ESC</button>
     </div>
-    <div class="search-results" id="search-results" aria-live="polite"><div class="search-empty" data-i18n="search.empty">输入关键词开始搜索…</div></div>
+    <div class="search-empty" id="search-message" role="status" data-i18n="search.empty"></div>
+    <div class="search-results" id="search-results" role="listbox" data-i18n-aria="nav.search"></div>
   </div>
-</div>
+</dialog>
 
 <!-- TOOLTIP -->
 <div id="tooltip" role="tooltip"></div>
@@ -181,38 +131,55 @@ try {
     <button id="sidebar-toggle" onclick="toggleSidebar()" data-i18n-title="hub.sidebarToggle" title="收起侧边栏" aria-label="收起侧边栏" aria-expanded="true" aria-controls="sidebar-content">«</button>
     <div id="sidebar-content"></div>
   </aside>
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
 
     <!-- HOME -->
     <div id="view-home" class="view">
       <section class="hero">
-        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="cityscape" aria-hidden="true">
+          <canvas id="city-rain"></canvas>
+        </div>
         <div class="hero-copy">
-          <div class="hero-eyebrow"><span class="signal-dot"></span> CYBEREDU <span class="eyebrow-divider">/</span> SECURITY LEARNING SYSTEM</div>
-          <h1 class="hero-title"><span data-i18n="home.headlineLead">Start small.</span><span class="hero-title-accent" data-i18n="home.headlineAccent">Build your edge.</span></h1>
-          <p class="hero-sub" data-i18n="home.intro">Start with five short Python lessons. Read, test your understanding, then work with real training files.</p>
-          <div class="hero-secondary">
-            <a href="#modules-grid" onclick="event.preventDefault();document.getElementById('modules-grid').scrollIntoView()"><span aria-hidden="true">↗</span> <span data-i18n="home.browse">Browse all subjects</span></a>
-            <button onclick="openSkillDiagnostic()"><span aria-hidden="true">[?]</span> <span data-i18n="diag.startBtn">Take the entry self-check</span></button>
+          <div class="hero-eyebrow" data-i18n="home.eyebrow">INTERACTIVE LEARNING</div>
+          <h1 class="hero-title"><span data-i18n="home.headlineLead">Cybersecurity</span> <span class="hero-title-accent" data-i18n="home.headlineAccent">in practice</span></h1>
+          <p class="hero-sub" id="home-intro"></p>
+          <div class="hero-actions">
+            <a id="home-primary" href="#hub/programming/prog-01-01"><span data-i18n="home.startBtn">Start learning</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <button onclick="openSkillDiagnostic()" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg><span data-i18n="diag.startBtn">Skill check</span></button>
           </div>
-        <div class="hero-stats">
-          <div class="hero-stat"><span class="hero-stat-num" id="stat-chapters" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.chapters">知识章节</span></div>
-          <div class="hero-stat"><span class="hero-stat-num" id="stat-exercises" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.exercises">练习题目</span></div>
-          <div class="hero-stat"><span class="hero-stat-num" id="stat-ctf" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.ctfChallenges">CTF挑战</span></div>
-          <div class="hero-stat"><span class="hero-stat-num" id="stat-tools" data-count="0">0</span><span class="hero-stat-label" data-i18n="home.tools">安全工具</span></div>
+          <div class="hero-stats">
+            <a class="hero-stat" href="#curriculum" onclick="event.preventDefault();showCurriculum('grid',true)">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg>
+              <strong id="stat-chapters"></strong><span data-i18n="home.chapters"></span>
+            </a>
+            <a class="hero-stat" href="#practice">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
+              <strong id="stat-exercises"></strong><span data-i18n="home.exercises"></span>
+            </a>
+            <a class="hero-stat" href="#ctf">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V3m0 1c6-5 9 4 15 0v11c-6 4-9-5-15 0"/></svg>
+              <strong id="stat-ctf"></strong><span data-i18n="home.ctfChallenges"></span>
+            </a>
+            <a class="hero-stat" href="#tools">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 1 3 3 1 4-4a6 6 0 0 1-7.5 7.5L7 21a2.8 2.8 0 0 1-4-4l7.5-7.5A6 6 0 0 1 18 2Z"/></svg>
+              <strong id="stat-tools"></strong><span data-i18n="home.tools"></span>
+            </a>
+          </div>
         </div>
-        </div>
-        <div id="resume-learning-wrap" class="resume-learning-wrap"></div>
-        <div class="hero-baseline" aria-hidden="true"><span>01 / LEARN BY DOING</span><span>PYTHON → NETWORK → SECURITY</span></div>
+        <button class="city-motion motion-toggle" onclick="toggleReducedMotion()" data-i18n-aria="nav.reduceMotion" data-i18n-title="nav.reduceMotion" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/><path d="M6 3v18l14-9Z"/></svg>
+        </button>
       </section>
-      <section class="modules-section">
-        <div class="section-header"><h2 class="cyber-text" data-i18n="home.coreDirections">九大核心方向</h2></div>
+      <section class="modules-section" id="curriculum" aria-labelledby="curriculum-title">
+        <div class="section-header">
+          <h2 id="curriculum-title" data-i18n="home.coreDirections">Courses</h2>
+          <div class="view-switch" role="group" data-i18n-aria="home.browse">
+            <button onclick="showCurriculum('grid')" aria-pressed="true" aria-controls="modules-grid"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="home.topics">Topics</span></button>
+            <button onclick="showCurriculum('path')" aria-pressed="false" aria-controls="learning-path"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg><span data-i18n="home.learningPath">Learning path</span></button>
+          </div>
+        </div>
         <div class="modules-grid" id="modules-grid"></div>
-      </section>
-      <!-- LEARNING PATH -->
-      <section class="modules-section" style="border-top:1px solid var(--border-subtle);padding-top:60px">
-        <div class="section-header"><h2 class="cyber-text" data-i18n="home.learningPath">推荐学习路线</h2></div>
-        <div id="learning-path" style="max-width:820px;margin:0 auto"></div>
+        <div id="learning-path" hidden></div>
       </section>
     </div>
 
@@ -250,9 +217,9 @@ try {
     <!-- PRACTICE -->
     <div id="view-practice" class="view">
       <div class="practice-header">
-        <div class="breadcrumb" data-i18n="practice.breadcrumb">互动练习</div>
-        <div class="view-title" id="practice-title" data-i18n="practice.title">练习题</div>
+        <h1 class="view-title" id="practice-title" data-i18n="practice.title">练习题</h1>
         <div class="practice-top-nav">
+          <button class="nav-btn" id="return-to-lesson" hidden data-i18n="practice.return" onclick="navigate('hub')">Back to lesson</button>
           <span class="badge cyan" id="practice-counter">第 1/10 题</span>
           <button class="nav-btn" id="btn-prev-top" data-i18n="practice.prev" onclick="prevPractice()" style="display:none">← 上一题</button>
           <button class="nav-btn next-btn" id="btn-next-top" data-i18n="practice.next" onclick="nextPractice()">下一题 →</button>
@@ -267,22 +234,21 @@ try {
         </div>
         <div class="output-wrap">
           <div class="output-header"><span data-i18n="practice.output">输出</span></div>
-          <div class="output-body" id="code-output" data-i18n="practice.clickRun" aria-live="polite">点击 RUN 查看结果...</div>
+          <div class="output-body" id="code-output" tabindex="-1" data-i18n="practice.clickRun" aria-live="polite">点击 RUN 查看结果...</div>
         </div>
       </div>
       <div class="practice-actions">
         <button class="run-btn" data-i18n="practice.runCode" onclick="runCode()">▶ 运行代码</button>
         <button class="hint-btn" data-i18n="practice.hint" onclick="showPracticeHint()">? 提示</button>
-        <span class="badge" style="margin-left:auto" id="practice-counter-btm">第 1/10 题</span>
       </div>
-      <div id="practice-hint-box" class="callout info" style="display:none;margin:0 40px 20px"></div>
+      <div id="practice-hint-box" class="callout info" style="display:none"></div>
     </div>
 
     <!-- CTF -->
     <div id="view-ctf" class="view">
       <div class="view-header">
-        <div class="breadcrumb" data-i18n="ctf.breadcrumb">CTF 在线挑战</div>
-        <div class="view-title" data-i18n="ctf.title">CTF 挑战题库</div>
+        <h1 class="view-title" data-i18n="ctf.title">CTF 挑战题库</h1>
+        <div id="ctf-count" class="challenge-count" role="status"></div>
       </div>
       <div class="ctf-filters" id="ctf-filters" role="group" aria-label="CTF category filter">
         <button class="filter-btn active" onclick="filterCTF('all',this)" aria-pressed="true">ALL</button>
@@ -292,24 +258,25 @@ try {
         <button class="filter-btn" onclick="filterCTF('Reverse',this)" aria-pressed="false">Reverse</button>
         <button class="filter-btn" onclick="filterCTF('Forensics',this)" aria-pressed="false">Forensics</button>
         <button class="filter-btn" onclick="filterCTF('PWN',this)" aria-pressed="false">PWN</button>
+        <label class="ctf-remaining"><input type="checkbox" id="ctf-unsolved" onchange="renderCTF()"><span data-i18n="ctf.remaining">Unsolved only</span></label>
       </div>
       <div class="ctf-grid" id="ctf-grid"></div>
     </div>
 
     <!-- CTF MODAL -->
-    <div class="modal-backdrop" id="ctf-modal" role="dialog" aria-label="CTF 挑战" aria-modal="true">
+    <dialog class="modal-backdrop" id="ctf-modal" aria-labelledby="modal-title" onclick="if(event.target===this)closeCTFModal()">
       <div class="modal" style="max-width:780px;max-height:90vh;display:flex;flex-direction:column">
-        <button class="modal-close" onclick="closeCTFModal()" aria-label="关闭">✕</button>
+        <button class="modal-close" data-i18n-aria="search.close" onclick="closeCTFModal()" aria-label="关闭">✕</button>
         <div class="modal-title" id="modal-title"></div>
         <div class="modal-meta" id="modal-meta" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap"></div>
         <div id="ctf-prereq-wrap" class="ctf-prereq-wrap"></div>
         <!-- CTF Tabs -->
         <div class="ctf-tabs" id="ctf-tabs" role="tablist">
-          <button class="ctf-tab active" id="ctf-tab-desc" data-tab="desc" role="tab" aria-selected="true" data-i18n="ctf.descTab" onclick="switchCTFTab('desc')">题目描述</button>
-          <button class="ctf-tab" id="ctf-tab-code" data-tab="code" role="tab" aria-selected="false" data-i18n="ctf.codeTab" onclick="switchCTFTab('code')" style="display:none">在线编码</button>
-          <button class="ctf-tab" id="ctf-tab-terminal" data-tab="terminal" role="tab" aria-selected="false" data-i18n="ctf.terminalTab" onclick="switchCTFTab('terminal')" style="display:none">模拟终端</button>
+          <button class="ctf-tab active" id="ctf-tab-desc" data-tab="desc" role="tab" aria-controls="ctf-panel-desc" aria-selected="true" data-i18n="ctf.descTab" onclick="switchCTFTab('desc')">题目描述</button>
+          <button class="ctf-tab" id="ctf-tab-code" data-tab="code" role="tab" aria-controls="ctf-panel-code" aria-selected="false" data-i18n="ctf.codeTab" onclick="switchCTFTab('code')" style="display:none">在线编码</button>
+          <button class="ctf-tab" id="ctf-tab-terminal" data-tab="terminal" role="tab" aria-controls="ctf-panel-terminal" aria-selected="false" data-i18n="ctf.terminalTab" onclick="switchCTFTab('terminal')" style="display:none">模拟终端</button>
         </div>
-        <div class="ctf-tab-body" style="overflow-y:auto;flex:1">
+        <div class="ctf-tab-body">
           <!-- Tab: Description -->
           <div class="ctf-panel" id="ctf-panel-desc" role="tabpanel" aria-labelledby="ctf-tab-desc">
             <div class="modal-desc" id="modal-desc"></div>
@@ -344,26 +311,21 @@ try {
           <div id="flag-feedback" aria-live="assertive" style="font-size:12px;margin-top:10px;min-height:20px;font-family:var(--font-mono)"></div>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- PROGRESS -->
     <div id="view-progress" class="view">
       <div class="view-header">
-        <div class="breadcrumb" data-i18n="progress.breadcrumb">个人中心</div>
-        <div class="view-title" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <span data-i18n="progress.title">学习进度仪表盘</span>
-          <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
-            <span id="sync-status" role="status"></span><button id="sync-resolve" hidden onclick="resolveProgressConflict()" data-i18n="progress.keepLocal">Keep local copy</button>
-            <button id="sync-use-server" hidden onclick="useServerProgress()" data-i18n="progress.useServer">Use server copy</button>
-            <button class="run-btn" data-i18n="progress.export" onclick="exportProgress()" style="font-size:10px;padding:4px 14px">↓ 导出进度</button>
-            <button class="run-btn" data-i18n="progress.import" onclick="importProgress()" style="font-size:10px;padding:4px 14px">↑ 导入进度</button>
-            <button class="run-btn btn-danger-soft" data-i18n="progress.resetBtn" onclick="openResetProgressModal()" style="font-size:10px;padding:4px 14px">↺ 重置进度</button>
-          </span>
+        <h1 class="view-title" data-i18n="progress.title">学习进度</h1>
+        <div class="progress-sync">
+          <span id="sync-status" role="status"></span>
+          <button id="sync-resolve" hidden onclick="resolveProgressConflict()" data-i18n="progress.keepLocal">Keep local copy</button>
+          <button id="sync-use-server" hidden onclick="useServerProgress()" data-i18n="progress.useServer">Use server copy</button>
         </div>
       </div>
       <div class="agent-profile-wrap" id="agent-profile-wrap"></div>
       <div class="stats-grid" id="progress-stats"></div>
-      <section class="chart-card" style="margin:20px 40px">
+      <section class="chart-card review-panel">
         <h2 class="chart-title" data-i18n="learning.reviewTitle">Review queue</h2>
         <div class="review-list" id="review-list"></div>
       </section>
@@ -385,9 +347,9 @@ try {
           <div class="progress-manage-desc" data-i18n="progress.manageDesc">导出进度备份、从文件恢复学习记录，或自定义配置重置当前学习数据。</div>
         </div>
         <div class="progress-manage-actions">
-          <button class="run-btn" data-i18n="progress.export" onclick="exportProgress()" style="font-size:11px;padding:6px 14px">↓ 导出备份</button>
-          <button class="run-btn" data-i18n="progress.import" onclick="importProgress()" style="font-size:11px;padding:6px 14px">↑ 导入恢复</button>
-          <button class="run-btn btn-danger-soft" data-i18n="progress.resetBtn" onclick="openResetProgressModal()" style="font-size:11px;padding:6px 14px">↺ 重置设置</button>
+          <button class="run-btn" data-i18n="progress.export" onclick="exportProgress()">↓ 导出备份</button>
+          <button class="run-btn" data-i18n="progress.import" onclick="importProgress()">↑ 导入恢复</button>
+          <button class="run-btn btn-danger-soft" data-i18n="progress.resetBtn" onclick="openResetProgressModal()">↺ 重置设置</button>
         </div>
       </div>
     </div>
@@ -395,8 +357,7 @@ try {
     <!-- TOOLS -->
     <div id="view-tools" class="view">
       <div class="view-header">
-        <div class="breadcrumb" data-i18n="tools.breadcrumb">安全工具</div>
-        <div class="view-title" data-i18n="tools.title">内置安全工具箱</div>
+        <h1 class="view-title" data-i18n="tools.title">安全工具箱</h1>
       </div>
       <div class="tools-grid" id="tools-grid"></div>
     </div>
@@ -406,35 +367,35 @@ try {
 
 <!-- STATUS BAR -->
 <footer id="statusbar" role="contentinfo">
-  <div class="statusbar-item"><div class="status-dot"></div>LOCAL</div>
+  <div class="statusbar-item"><div class="status-dot"></div>CYBEREDU</div>
   <div class="statusbar-item" id="status-loc">HOME</div>
-  <div class="statusbar-item" style="cursor:pointer" onclick="openShortcutsModal()" title="Keyboard Shortcuts"><span style="color:var(--color-cyan)">⌨ SHORTCUTS (?)</span></div>
+  <button class="statusbar-item" onclick="openShortcutsModal()" data-i18n="nav.shortcuts">Shortcuts (?)</button>
   <button class="statusbar-item motion-toggle" id="status-motion-toggle" onclick="toggleReducedMotion()" aria-pressed="false"><span id="status-motion-text">MOTION: ON</span></button>
   <div style="flex:1"></div>
-  <div class="statusbar-item" id="status-rank" style="cursor:pointer" onclick="navigate('progress')" title="特工军衔">RANK: [LV.1 SCRIPT KIDDIE]</div>
-  <div class="statusbar-item" id="status-progress">PROGRESS: 0%</div>
-  <div class="statusbar-item" id="status-version" title="点击查看更新日志" style="cursor:pointer;opacity:.6" onclick="window.open('https://github.com/Chhhhhhhhhhhhhhh/cyberedu/releases','_blank')">v2.8.0</div>
+  <button class="statusbar-item" id="status-rank" onclick="navigate('progress')"></button>
+  <a class="statusbar-item" id="status-progress" href="#progress"></a>
+  <a class="statusbar-item" id="status-version" href="https://github.com/Chhhhhhhhhhhhhhh/cyberedu/releases" target="_blank" rel="noreferrer">v2.8.0</a>
 </footer>
 
 <!-- KEYBOARD SHORTCUTS MODAL -->
-<div class="modal-backdrop" id="shortcuts-modal" role="dialog" aria-label="快捷键速查" aria-modal="true" onclick="if(event.target===this)closeShortcutsModal()">
+<dialog class="modal-backdrop" id="shortcuts-modal" aria-labelledby="shortcuts-title" onclick="if(event.target===this)closeShortcutsModal()">
   <div class="modal" style="max-width:560px">
-    <button class="modal-close" onclick="closeShortcutsModal()" aria-label="关闭">✕</button>
+    <button class="modal-close" data-i18n-aria="search.close" onclick="closeShortcutsModal()" aria-label="关闭">✕</button>
     <div class="modal-title" style="display:flex;align-items:center;gap:8px">
       <span class="badge green">HOTKEYS</span>
-      <span data-i18n="shortcuts.title">键盘快捷键指南</span>
+      <span id="shortcuts-title" data-i18n="shortcuts.title">键盘快捷键指南</span>
     </div>
     <div id="shortcuts-body" class="shortcuts-body" style="margin-top:16px"></div>
   </div>
-</div>
+</dialog>
 
 <!-- PROGRESS RESET MODAL -->
-<div class="modal-backdrop" id="reset-progress-modal" role="dialog" aria-label="学习进度重置设置" aria-modal="true" onclick="if(event.target===this)closeResetProgressModal()">
+<dialog class="modal-backdrop" id="reset-progress-modal" aria-labelledby="reset-title" onclick="if(event.target===this)closeResetProgressModal()">
   <div class="modal reset-modal">
-    <button class="modal-close" onclick="closeResetProgressModal()" aria-label="关闭">✕</button>
+    <button class="modal-close" data-i18n-aria="search.close" onclick="closeResetProgressModal()" aria-label="关闭">✕</button>
     <div class="modal-title" style="display:flex;align-items:center;gap:8px">
       <span class="badge" style="background:rgba(255,68,102,0.15);color:var(--color-red);border:1px solid rgba(255,68,102,0.4)" data-i18n="resetModal.badge">DANGER ZONE</span>
-      <span data-i18n="resetModal.title">学习进度重置设置</span>
+      <span id="reset-title" data-i18n="resetModal.title">学习进度重置设置</span>
     </div>
     
     <div class="reset-modal-banner">
@@ -503,14 +464,18 @@ try {
       <button class="reset-btn-confirm" id="btn-execute-reset" disabled onclick="confirmProgressReset()" data-i18n="resetModal.confirmBtn">⚠ 确认执行重置</button>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- ============================================================
      AI CHAT FLOATING WINDOW
      ============================================================ -->
-<div id="ai-fab" class="ai-fab" onclick="toggleAIChat()" role="button" tabindex="0" aria-label="AI 导师" data-i18n-title="ai.fab" title="AI 导师">
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-</div>
+<button id="ai-fab" class="ai-fab" onclick="toggleAIChat()" aria-label="AI tutor" data-i18n-aria="ai.fab" data-i18n-title="ai.fab" aria-controls="ai-chat-panel">
+  <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
+    <path d="M11 1h2v4h5v2h2v2h2v8h-2v2h-3v3h-2v-3H6v-2H4V9h2V7h2V5h3zM2 10h2v6H2zM22 10h2v6h-2z" transform="translate(-1 0)"/>
+    <path fill="var(--bot-face)" d="M7 9h10v1h1v5h-1v1H7v-1H6v-5h1z"/>
+    <path d="M8 11h2v3H8zm6 0h2v3h-2z"/>
+  </svg>
+</button>
 
 <div id="ai-chat-panel" class="ai-chat-panel hidden" role="complementary" aria-label="AI 导师">
   <div class="ai-chat-header">
@@ -578,7 +543,7 @@ try {
 </div>
 
 <!-- SKILL DIAGNOSTIC MODAL CONTAINER -->
-<div id="diag-modal-container" style="display:none"></div>
+<dialog id="diag-modal-container" data-i18n-aria="diag.startBtn"></dialog>
 
 <!-- LAB ENVIRONMENT MODAL CONTAINER -->
 <div id="lab-modal-container" style="display:none"></div>

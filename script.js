@@ -183,7 +183,6 @@ function toggleReducedMotion() {
   if (prefersReducedMotion()) {
     document.getAnimations().forEach(animation => animation.cancel());
     document.querySelectorAll('.pointer-active').forEach(el => el.classList.remove('pointer-active'));
-    if (introActive) skipIntro(true);
   }
   refreshSurfaceMotion();
   updateStatusBar();
@@ -264,10 +263,15 @@ function navigate(view, moduleId, sectionId, replace = false) {
 
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById('view-' + view)?.classList.add('active');
-    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.classList.remove('active');
+      link.removeAttribute('aria-current');
+    });
     const navIdx = { home:0, hub:1, practice:2, ctf:3, progress:4, tools:5 };
     const links = document.querySelectorAll('.nav-link');
-    if (navIdx[view] !== undefined) links[navIdx[view]]?.classList.add('active');
+    const activeLink = links[navIdx[view]];
+    activeLink?.classList.add('active');
+    activeLink?.setAttribute('aria-current', 'page');
 
     if (view !== currentView && view !== 'hub' && !prefersReducedMotion()) {
       const surface = document.getElementById('view-' + view);
@@ -284,11 +288,10 @@ function navigate(view, moduleId, sectionId, replace = false) {
     document.getElementById('status-loc').textContent = { home:'HOME', hub:'HUB', practice:'PRACTICE', ctf:'CTF', progress:'PROGRESS', tools:'TOOLS' }[view] || view;
 
     if (view === 'hub') {
-      const targetMod = moduleId || currentModuleId || (typeof MODULES !== 'undefined' && MODULES[0]?.id);
-      const targetSec = sectionId || (moduleId ? undefined : currentSectionId);
-      if (targetMod) {
-        _loadModuleContent(targetMod, targetSec);
-      }
+      const last = userProgress.lastSection;
+      const targetMod = moduleId || currentModuleId || last?.modId || MODULES[0].id;
+      const targetSec = sectionId || (!moduleId && (currentSectionId || last?.secId));
+      _loadModuleContent(targetMod, targetSec);
     }
     if (view === 'progress') renderProgress();
     if (view === 'home') renderHome();
@@ -296,8 +299,8 @@ function navigate(view, moduleId, sectionId, replace = false) {
     if (view === 'tools') renderTools();
     if (view === 'practice') renderPractice(currentPracticeIdx);
 
-    window.scrollTo({ top: 0 });
-    updateSidebar();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (view === 'hub') updateSidebar();
     updateStatusBar();
     scrollReveal();
     const route = view === 'hub' && currentModuleId ? '#hub/' + currentModuleId + '/' + currentSectionId : '#' + view;
@@ -344,6 +347,18 @@ function toggleMobileCatalog() {
   document.getElementById('catalog-scrim').hidden = !open;
 }
 function initNavigationMenu() {
+  document.getElementById('ctf-tabs').addEventListener('keydown', event => {
+    if (!['ArrowRight','ArrowLeft','Home','End'].includes(event.key)) return;
+    const tabs = [...event.currentTarget.querySelectorAll('.ctf-tab')].filter(t => t.offsetWidth);
+    const index = tabs.indexOf(event.target);
+    if (index === -1) return;
+    event.preventDefault();
+    const delta = event.key === 'ArrowRight' ? 1 : -1;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+      (index + delta + tabs.length) % tabs.length;
+    switchCTFTab(tabs[next].dataset.tab);
+    tabs[next].focus();
+  });
   document.addEventListener('pointerdown', event => {
     if (!event.target.closest('#topnav')) closeNavigationMenu();
     const options = document.querySelector('#hub-reading-options details[open]');
@@ -795,73 +810,86 @@ function getModuleIconSvg(modId, fallback) {
 // ============================================================
 // HOME
 // ============================================================
+const subjectArt = {
+  programming:  { tile: 0, accent: '#47f7cb', topics: 'Python · C · Shell' },
+  network:      { tile: 1, accent: '#52baff', topics: 'TCP/IP · DNS · HTTP' },
+  cryptography: { tile: 2, accent: '#bd8aff', topics: 'AES · RSA · SHA' },
+  websec:       { tile: 3, accent: '#ff6bc0', topics: 'HTTP · OWASP · API' },
+  pentest:      { tile: 4, accent: '#ffa668', topics: 'Nmap · Burp Suite' },
+  cloudsec:     { tile: 5, accent: '#57d7ff', topics: 'Docker · Kubernetes' },
+  malware:      { tile: 6, accent: '#ff6296', topics: 'PE · ELF · YARA' },
+  dfir:         { tile: 7, accent: '#37ddd6', topics: 'SOC · PCAP · DFIR' },
+  'ctf-guide':  { tile: 8, accent: '#ffd264', topics: 'Web · Pwn · Reverse' }
+};
+
 function renderHome() {
-  document.getElementById('modules-grid').innerHTML = MODULES.map((m, moduleIndex) => {
-    const prog = userProgress.moduleProgress[m.id] || 0;
-    const diff = m.chapters[0]?.difficulty || 1;
-    const stars = '★'.repeat(diff) + '☆'.repeat(5-diff);
-    const totalSecs = m.chapters.flatMap(c => c.sections).length;
-    const doneSecs = m.chapters.flatMap(c => c.sections).filter(s => userProgress.completedSections.includes(s.id)).length;
-    return `<a class="module-card reveal" href="#hub/${m.id}" style="--reveal-delay: ${(moduleIndex % 3) * 65}ms"><span class="module-index" aria-hidden="true">${String(moduleIndex + 1).padStart(2, '0')}</span>
-      <div class="module-card-icon">${getModuleIconSvg(m.id, m.icon)}</div>
-      <h3>${getModField(m,'title')}</h3>
-      <p>${getModField(m,'desc')}</p>
-      <div class="module-card-meta">
-        <span class="badge">${m.chapters.length} ${t('ctf.chapters')}</span>
-        <span class="badge cyan">${stars}</span>
-      </div>
-      <div class="card-prog-details">
-        <span class="card-prog-count">${doneSecs}/${totalSecs} ${t('home.secProgress')}</span>
-        <span class="card-prog-pct">${prog}%</span>
-      </div>
-      <div class="card-prog-mini"><div class="card-prog-mini-fill" style="width:${prog}%"></div></div>
+  const lessons = MODULES.flatMap(m => m.chapters.flatMap(c =>
+    c.sections.map(sec => ({ mod: m, sec }))));
+  document.getElementById('modules-grid').innerHTML = MODULES.map((mod, index) => {
+    const { tile, accent, topics } = subjectArt[mod.id];
+    const sections = lessons.filter(item => item.mod === mod);
+    const next = sections.find(item => !getSectionDone(item.sec.id));
+    const done = sections.filter(item => getSectionDone(item.sec.id)).length;
+    const count = done ? t('home.progress', {done, total: sections.length}) :
+      t('home.lessons', {n: sections.length});
+    const href = '#hub/' + mod.id + (done && next ? '/' + next.sec.id : '');
+    return `<a class="module-card reveal" href="${href}"
+      style="--accent:${accent};--reveal-delay:${index % 3 * 55}ms">
+      <span class="subject-art" aria-hidden="true" style="background-position:${tile % 3 * 50}% ${Math.floor(tile / 3) * 50}%"></span>
+      <h3>${t('home.subject.' + mod.id)}</h3>
+      <p>${topics}</p>
+      <span class="subject-count">${count}<span aria-hidden="true">→</span></span>
+      ${done ? `<span class="subject-progress" style="width:${done / sections.length * 100}%"></span>` : ''}
     </a>`;
   }).join('');
-  renderResumeLearning();
-  // Render learning path
-  renderLearningPath();
+  document.getElementById('stat-chapters').textContent = lessons.length;
+  document.getElementById('stat-exercises').textContent = PRACTICES.length;
+  document.getElementById('stat-ctf').textContent = CTF_CHALLENGES.length;
+  document.getElementById('stat-tools').textContent = TOOLS.length;
+  renderResumeLearning(lessons);
   refreshSurfaceMotion();
-
-  // Update hero stats
-  const totalSections = MODULES.flatMap(m => m.chapters.flatMap(c => c.sections)).length;
-  const statTargets = {
-    'stat-chapters': totalSections,
-    'stat-exercises': (typeof PRACTICES !== 'undefined') ? PRACTICES.length : 10,
-    'stat-ctf': (typeof CTF_CHALLENGES !== 'undefined') ? CTF_CHALLENGES.length : 28,
-    'stat-tools': (typeof TOOLS !== 'undefined') ? TOOLS.length : 6
-  };
-  for (const [id, val] of Object.entries(statTargets)) {
-    const el = document.getElementById(id);
-    if (el) {
-      el.dataset.target = val;
-      el.textContent = val;
-    }
-  }
 }
 
-function renderResumeLearning() {
-  const wrap = document.getElementById('resume-learning-wrap');
-  if (!wrap) return;
-  const all = MODULES.flatMap(m => m.chapters.flatMap(c => c.sections.map(sec => ({mod: m, sec}))));
-  const last = all.find(x => x.sec.id === userProgress.lastSection?.secId);
-  const next = all.find(x => BEGINNER_LESSONS.includes(x.sec.id) && !getSectionDone(x.sec.id));
-  const target = last && !getSectionDone(last.sec.id) ? last :
-    last ? (all[all.indexOf(last) + 1] || last) : next || all[0];
-  const started = !!last || userProgress.completedSections.length > 0;
-  const doneCount = BEGINNER_LESSONS.filter(getSectionDone).length;
-  wrap.innerHTML = '<div class="learning-start"><div class="terminal-bar"><span class="terminal-mark" aria-hidden="true">›_</span><span>' +
-    t('home.panelLabel') + '</span><span class="terminal-id" aria-hidden="true">EDU / 01</span></div><div class="terminal-content">' +
-    '<div class="eyebrow">' + t(started ? 'home.continueLabel' : 'home.startLabel') + '</div><h2>' +
-    _escHtml(started ? getSectionField(target.sec, 'title') : t('home.firstProject')) + '</h2>' +
-    '<p>' + t(started ? 'home.continueHint' : 'home.firstProjectHint') + '</p>' +
-    '<div class="lesson-address"><span aria-hidden="true">~/</span> ' + t('home.lessonId') + ' <span>' + _escHtml(target.sec.id) + '</span></div>' +
-    '<a class="btn-primary" id="home-primary" href="#hub/' + target.mod.id + '/' + target.sec.id + '">' +
-    '<span>' + t(started ? 'home.continueBtn' : 'home.startBtn') + '</span><span class="button-arrow" aria-hidden="true">→</span></a>' +
-    '<div class="starter-caption"><span>' + t('home.pathLabel') + '</span><span>' + t('home.pathRead', {n: doneCount}) + '</span></div>' +
-    '<ol class="starter-steps">' + BEGINNER_LESSONS.map((id,i) =>
-      '<li><a class="' + (getSectionDone(id) ? 'is-read' : '') + '" href="#hub/programming/' + id + '"' + (id === target.sec.id ? ' aria-current="step"' : '') + '>' +
-      '<span class="step-index" aria-hidden="true">' + (getSectionDone(id) ? '✓' : String(i + 1).padStart(2, '0')) + '</span><span>' + t('home.step' + (i+1)) + '</span></a></li>').join('') +
-    '</ol></div></div>';
+function selectedTrack() {
+  let id;
+  try { id = localStorage.getItem('cyberedu_target_track'); } catch {}
+  if (id) return evaluateDiagnosticTrack([0,0,0,0,0]).find(track => track.id === id);
+}
+
+function renderResumeLearning(lessons) {
+  const track = selectedTrack();
+  const last = lessons.find(item => item.sec.id === userProgress.lastSection?.secId);
+  const unread = item => !getSectionDone(item.sec.id);
+  const recommended = track?.priorityModules.flatMap(id => lessons.filter(item => item.mod.id === id)).find(unread);
+  // Continue an unfinished lesson in the chosen track. Skip over lessons already read.
+  const resume = last && unread(last) && (!recommended || track.priorityModules.includes(last.mod.id));
+  const next = lessons.slice(lessons.indexOf(last) + 1).find(unread) || lessons.find(unread);
+  const target = (resume && last) || recommended || next || last || lessons[0];
+  const started = last || userProgress.completedSections.length;
+  const primary = document.getElementById('home-primary');
+  primary.href = `#hub/${target.mod.id}/${target.sec.id}`;
+  primary.querySelector('span').textContent = t(!next ? 'home.review' : started ? 'home.continueBtn' : 'home.startBtn');
+  const intro = document.getElementById('home-intro');
+  intro.textContent = t('home.intro');
+  if (started || recommended) {
+    const title = document.createElement('strong');
+    title.textContent = getSectionField(target.sec, 'title');
+    intro.replaceChildren((recommended ? t(track.titleKey) : getModField(target.mod, 'title')) + ' · ' + t(next ? 'home.next' : 'home.review'), title);
+  }
+  renderLearningPath(track, recommended, target);
+}
+
+function showCurriculum(mode, scroll = false) {
+  const path = mode === 'path';
+  document.getElementById('learning-path').hidden = !path;
+  document.getElementById('modules-grid').hidden = path;
+  document.querySelectorAll('.view-switch button').forEach(button => {
+    button.setAttribute('aria-pressed', String(!document.getElementById(button.getAttribute('aria-controls')).hidden));
+  });
+  if (scroll) {
+    document.getElementById('curriculum').scrollIntoView();
+    document.querySelector('.view-switch [aria-pressed="true"]').focus({preventScroll: true});
+  }
 }
 
 function updateLessonStatus() {
@@ -934,60 +962,38 @@ function renderReviewQueue() {
   });
 }
 
-function renderLearningPath() {
-  const modMap = {};
-  if (typeof MODULES !== 'undefined') {
-    for (const m of MODULES) modMap[m.id] = m;
-  }
+function renderLearningPath(track, recommended, target) {
   const stages = [
-    { label: t('path.stage1'), color: '#00ff41', items: [
-      { icon: '⌨', title: getModField(modMap['programming'] || {title:'编程基础',titleEn:'Programming'},'title'), desc: currentLang==='en'?'Python/C/Shell — foundation for all security skills':'Python/C/Shell — 所有安全技能的地基', id: 'programming' },
-      { icon: '🌐', title: getModField(modMap['network'] || {title:'计算机网络',titleEn:'Networking'},'title'), desc: currentLang==='en'?'TCP/IP, HTTP, DNS — understand network communication':'TCP/IP、HTTP、DNS — 理解网络通信原理', id: 'network' },
-      { icon: '🔐', title: getModField(modMap['cryptography'] || {title:'密码学',titleEn:'Cryptography'},'title'), desc: currentLang==='en'?'Classical to modern crypto — theoretical foundation':'古典到现代密码体系 — 理论基础', id: 'cryptography' }
-    ]},
-    { label: t('path.stage2'), color: '#00e5ff', items: [
-      { icon: '🕸', title: getModField(modMap['websec'] || {title:'Web 安全',titleEn:'Web Security'},'title'), desc: currentLang==='en'?'OWASP Top 10 — most common vulnerabilities':'OWASP Top 10 — 最常见的安全漏洞', id: 'websec' },
-      { icon: '🎯', title: getModField(modMap['pentest'] || {title:'渗透测试',titleEn:'Penetration Testing'},'title'), desc: currentLang==='en'?'Recon → Exploitation → Privilege Escalation':'信息收集→漏洞利用→提权→后渗透', id: 'pentest' }
-    ]},
-    { label: t('path.stage3'), color: '#ffd54f', items: [
-      { icon: '☁', title: getModField(modMap['cloudsec'] || {title:'云原生与容器安全',titleEn:'Cloud & Container Security'},'title'), desc: currentLang==='en'?'Docker isolation, privilege breakout & K8s defense':'Docker 隔离、特权逃逸与 K8s 集群攻防', id: 'cloudsec' },
-      { icon: '☠', title: getModField(modMap['malware'] || {title:'恶意软件分析',titleEn:'Malware Analysis'},'title'), desc: currentLang==='en'?'Static/dynamic analysis + YARA rules':'静态/动态分析 + YARA 规则', id: 'malware' }
-    ]},
-    { label: t('path.stage4'), color: '#ff4466', items: [
-      { icon: '🛡', title: getModField(modMap['dfir'] || {title:'蓝队监控与应急取证',titleEn:'Blue Team & Digital Forensics'},'title'), desc: currentLang==='en'?'SOC hunting, Volatility memory & PCAP analysis':'SOC 日志狩猎、内存取证与 PCAP 流量分析', id: 'dfir' },
-      { icon: '🚩', title: getModField(modMap['ctf-guide'] || {title:'CTF 实战',titleEn:'CTF Practice'},'title'), desc: 'Crypto/Web/PWN/Reverse/Forensics', id: 'ctf-guide' }
-    ]}
+    ['programming', 'network', 'cryptography'],
+    ['websec', 'pentest'],
+    ['cloudsec', 'malware'],
+    ['dfir', 'ctf-guide']
   ];
-  let recommendation = '';
-  const selected = localStorage.getItem('cyberedu_target_track');
-  const track = selected && evaluateDiagnosticTrack([0,0,0,0,0]).find(item => item.id === selected);
-  if (track) {
-    for (const id of track.priorityModules) {
-      const sec = modMap[id]?.chapters.flatMap(c => c.sections).find(s => !getSectionDone(s.id));
-      if (!sec) continue;
-      recommendation = '<a class="track-next" href="#hub/' + id + '/' + sec.id + '">' +
-        t(track.titleKey) + ' · ' + t('path.nextLesson') + ' ' + _escHtml(getSectionField(sec, 'title')) + '</a>';
-      break;
-    }
-  }
-  document.getElementById('learning-path').innerHTML = recommendation + stages.map((stage) => {
-    return '<div style="margin-bottom:24px">' +
-      '<div style="font-family:var(--font-mono);font-size:12px;color:' + stage.color + ';letter-spacing:2px;margin-bottom:12px;font-weight:600" class="cyber-text">' + stage.label + '</div>' +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' +
-        stage.items.map((item) => {
-          const p = userProgress.moduleProgress[item.id] || 0;
-          return '<a class="module-card reveal" href="#hub/' + item.id + '" style="padding:18px 20px;cursor:pointer">' +
-            '<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">' +
-              '<span class="path-item-icon">' + getModuleIconSvg(item.id, item.icon) + '</span>' +
-              '<div><div style="font-family:var(--font-mono);font-size:14px;font-weight:600;color:var(--text-main)">' + item.title + '</div>' +
-              '<div style="font-size:11px;color:var(--text-dim)">' + item.desc + '</div></div>' +
-              '<span style="margin-left:auto;font-family:var(--font-mono);font-size:11px;color:var(--color-green)">' + p + '%</span>' +
-            '</div>' +
-            '<div class="card-prog-mini"><div class="card-prog-mini-fill" style="width:' + p + '%"></div></div>' +
-          '</a>';
-        }).join('') +
-      '</div></div>';
+  const doneCount = BEGINNER_LESSONS.filter(getSectionDone).length;
+  const steps = BEGINNER_LESSONS.map((id, i) => {
+    const read = getSectionDone(id);
+    return `<li><a href="#hub/programming/${id}" class="${read ? 'is-read' : ''}"
+      ${id === target.sec.id ? 'aria-current="step"' : ''}>
+      <span>${read ? '✓' : i + 1}</span>${t('home.step' + (i + 1))}</a></li>`;
   }).join('');
+  const recommendation = recommended ? `<a class="track-next" href="#hub/${recommended.mod.id}/${recommended.sec.id}">
+    ${t(track.titleKey)} · ${t('path.nextLesson')} → ${_escHtml(getSectionField(recommended.sec, 'title'))}</a>` : '';
+  const route = stages.map((ids, i) => {
+    const subjects = ids.map(id => {
+      const mod = MODULES.find(m => m.id === id);
+      const sections = mod.chapters.flatMap(c => c.sections);
+      const next = sections.find(s => !getSectionDone(s.id)) || sections[0];
+      return `<a href="#hub/${id}/${next.id}"><span class="path-item-icon">${getModuleIconSvg(id)}</span>
+        ${getModField(mod, 'title')}<span class="path-progress">${userProgress.moduleProgress[id] || 0}%</span></a>`;
+    }).join('');
+    return `<li><h3>${t('path.stage' + (i + 1))}</h3><div>${subjects}</div></li>`;
+  }).join('');
+  document.getElementById('learning-path').innerHTML = `${recommendation}
+    <section class="starter-project">
+      <header><h3>${t('home.firstProject')}</h3><span>${t('home.pathRead', {n: doneCount})}</span></header>
+      <ol class="starter-steps">${steps}</ol>
+    </section>
+    <ol class="course-route">${route}</ol>`;
 }
 
 // ============================================================
@@ -1000,46 +1006,51 @@ function updateSidebar() {
   if (currentView === 'practice') {
     let html = '<div class="sidebar-section"><div class="sidebar-practice-header">' + t('sidebar.practice') + '</div>';
     PRACTICES.forEach((p, i) => {
-      const stars = '★'.repeat(p.difficulty) + '☆'.repeat(5 - p.difficulty);
       const cat = currentLang==='en' && p.categoryEn ? p.categoryEn : p.category;
       const title = currentLang==='en' && p.titleEn ? p.titleEn : p.title;
       html += `<button class="sidebar-chapter-btn ${i === currentPracticeIdx ? 'active' : ''}" onclick="switchPractice(${i})">
-        <span class="sidebar-prac-num">${i + 1}.</span> ${title}
-        <span class="sidebar-prac-meta">${cat} · ${stars}</span>
+        <span class="sidebar-prac-num">${String(i + 1).padStart(2,'0')}</span>
+        <span>${title}<span class="sidebar-prac-meta">${cat} · ${p.lang}</span></span>
       </button>`;
     });
     html += '</div>';
     content.innerHTML = html;
     return;
   }
-  let html = '';
-  for (const m of MODULES) {
-    const prog = userProgress.moduleProgress[m.id] || 0;
-    const isActive = currentModuleId === m.id;
-    html += `<div class="sidebar-section">
-      <button class="sidebar-module-btn ${isActive?'active':''}" onclick="loadModule('${m.id}')">
-        <span class="sidebar-module-icon">${getModuleIconSvg(m.id, m.icon)}</span>${getModField(m,'title')}
-      </button>
-      <div class="sidebar-chapters ${isActive?'open':''}">
-        <div class="sidebar-progress"><div class="sidebar-progress-fill" style="width:${prog}%"></div></div>
-        <div class="sidebar-prog-label"><span>PROGRESS</span><span>${prog}%</span></div>`;
-    let secNum = 0;
-    for (const c of m.chapters) {
-      if (m.chapters.length > 1) {
-        const cTitle = (currentLang === 'en' && c.titleEn) ? c.titleEn : c.title;
-        html += `<div class="sidebar-chapter-group-header"><span class="sidebar-chap-folder">▸</span> ${cTitle}</div>`;
-      }
-      for (const s of c.sections) {
-        secNum++;
-        const done = getSectionDone(s.id);
-        const sTitle = getSectionField(s,'title');
-        html += `<button class="sidebar-chapter-btn ${s.id===currentSectionId?'active':''} ${done?'done':''}"
-          onclick="loadSection('${m.id}','${s.id}')"><span class="sidebar-prac-num">${String(secNum).padStart(2,'0')}.</span> ${sTitle}${done?'<span class="sidebar-chap-done">✓</span>':''}</button>`;
-      }
-    }
-    html += '</div></div>';
+  if (currentView !== 'hub') return;
+  const openChapters = new Set([...content.querySelectorAll('details[open]')].map(item => item.dataset.chapter));
+  content.innerHTML = MODULES.map(mod => {
+    const active = mod.id === currentModuleId;
+    const heading = `<button class="sidebar-module-btn ${active ? 'active' : ''}" onclick="loadModule('${mod.id}')">
+        <span class="sidebar-module-icon">${getModuleIconSvg(mod.id, mod.icon)}</span>${getModField(mod,'title')}
+      </button>`;
+    if (!active) return heading;
+    let number = 0;
+    const chapters = mod.chapters.map(chapter => {
+      const id = chapter.sections[0].id;
+      const current = chapter.sections.some(sec => sec.id === currentSectionId);
+      const links = chapter.sections.map(sec => {
+        const done = getSectionDone(sec.id);
+        const selected = sec.id === currentSectionId;
+        return `<button class="sidebar-chapter-btn ${selected ? 'active' : ''} ${done ? 'done' : ''}"
+          ${selected ? 'aria-current="page"' : ''} onclick="loadSection('${mod.id}','${sec.id}')">
+          <span class="sidebar-prac-num">${String(++number).padStart(2,'0')}</span>
+          <span>${getSectionField(sec,'title')}</span>
+          ${done ? '<span class="sidebar-chap-done">✓</span>' : ''}
+        </button>`;
+      }).join('');
+      return `<details class="course-chapter" data-chapter="${id}" ${current || openChapters.has(id) ? 'open' : ''}>
+        <summary>${getChapterField(chapter,'title')}</summary>${links}
+      </details>`;
+    }).join('');
+    return `<div class="sidebar-section">${heading}${chapters}</div>`;
+  }).join('');
+  const selected = content.querySelector('[aria-current="page"]');
+  const sidebar = document.getElementById('sidebar');
+  if (selected && (selected.offsetTop < sidebar.scrollTop ||
+      selected.offsetTop + selected.offsetHeight > sidebar.scrollTop + sidebar.clientHeight)) {
+    sidebar.scrollTop = selected.offsetTop - sidebar.clientHeight / 3;
   }
-  content.innerHTML = html;
 }
 
 // ============================================================
@@ -1227,13 +1238,19 @@ async function renderSection(moduleId, sectionId) {
   const sec = m?.chapters.flatMap(c => c.sections).find(s => s.id === sectionId);
   if (!sec || !m) return;
   const lang = currentLang === 'en' ? 'en' : 'zh';
+  document.getElementById('hub-breadcrumbs').innerHTML = `<a href="#home">${t('nav.home')}</a> / <span>${getModField(m,'title')}</span>`;
+  document.getElementById('hub-title').textContent = getSectionField(sec,'title');
+  const syntax = loadEnhancement('syntax');
   const articles = lang === 'en' ? SECTION_CONTENT_EN : SECTION_CONTENT;
   if (!articles[sec.contentKey]) {
     const article = document.getElementById('article-body');
+    document.getElementById('hub-reading-options').replaceChildren();
+    document.getElementById('hub-reading-progress').style.width = '0%';
     article.textContent = t('app.loading');
+    buildTableOfContents();
     try { await loadLessonPack(moduleId, lang); }
     catch {
-      if (currentSectionId === sectionId && currentLang === lang) {
+      if (currentView === 'hub' && currentSectionId === sectionId && currentLang === lang) {
         const retry = document.createElement('button');
         retry.textContent = t('lesson.retry');
         retry.onclick = () => renderSection(moduleId, sectionId);
@@ -1256,9 +1273,6 @@ async function renderSection(moduleId, sectionId) {
   document.getElementById('view-hub').classList.add('active');
   if (window.innerWidth > 768) document.getElementById('sidebar').classList.remove('hidden');
   document.getElementById('main-content').classList.remove('no-sidebar');
-
-  document.getElementById('hub-breadcrumbs').innerHTML = `${t('hub.breadcrumb')} / <span>${getModField(m,'title')}</span>`;
-  document.getElementById('hub-title').textContent = getSectionField(sec,'title');
 
   const allSections = MODULES.flatMap(mod => mod.chapters.flatMap(c => c.sections));
   const idx = allSections.findIndex(s => s.id === sectionId);
@@ -1319,7 +1333,11 @@ async function renderSection(moduleId, sectionId) {
 
   setTimeout(() => {
     if (currentView !== 'hub' || currentSectionId !== sectionId || currentLang !== lang) return;
-    if (window.Prism) Prism.highlightAllUnder(document.getElementById('article-body'));
+    syntax.then(() => {
+      if (currentView === 'hub' && currentSectionId === sectionId && currentLang === lang) {
+        window.Prism?.highlightAllUnder(document.getElementById('article-body'));
+      }
+    });
     bindGlossaryEvents();
     renderLessonTask(sec.contentKey);
     renderCheckpoints(sec.contentKey);
@@ -1330,9 +1348,8 @@ async function renderSection(moduleId, sectionId) {
     document.querySelectorAll('#article-body .advanced-reading').forEach(el => el.addEventListener('toggle', buildTableOfContents));
     buildTableOfContents();
   }, 80);
-  updateSidebar();
   updateStatusBar();
-  window.scrollTo({ top: 0 });
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function markDone(sectionId, btn) {
@@ -1353,7 +1370,11 @@ function buildTableOfContents() {
   const tocList = document.getElementById('hub-toc-list');
   const tocWrap = document.getElementById('hub-toc');
   if (!tocList || !tocWrap) return;
-  tocList.innerHTML = '';
+  tocList.replaceChildren();
+  if (hubScrollSpy) {
+    window.removeEventListener('scroll', hubScrollSpy);
+    hubScrollSpy = null;
+  }
 
   const articleBody = document.getElementById('article-body');
   if (!articleBody) return;
@@ -1419,16 +1440,11 @@ function buildTableOfContents() {
       e.preventDefault();
       const targetEl = document.getElementById(item.id);
       if (targetEl) {
-        const top = targetEl.getBoundingClientRect().top + window.pageYOffset - 80;
-        window.scrollTo({ top, behavior: 'smooth' });
+        targetEl.scrollIntoView({behavior: prefersReducedMotion() ? 'instant' : 'smooth'});
       }
     });
     tocList.appendChild(a);
   });
-
-  if (hubScrollSpy) {
-    window.removeEventListener('scroll', hubScrollSpy);
-  }
 
   const updateTocSpy = () => {
     if (typeof currentView !== 'undefined' && currentView !== 'hub') return;
@@ -1638,21 +1654,30 @@ function fillCTFTerminal(payload) {
 let ctfFilter = 'all';
 function renderCTF() {
   const grid = document.getElementById('ctf-grid');
-  const filtered = ctfFilter === 'all' ? CTF_CHALLENGES : CTF_CHALLENGES.filter(c => c.category === ctfFilter);
+  const unsolvedOnly = document.getElementById('ctf-unsolved').checked;
+  const group = CTF_CHALLENGES.filter(c => ctfFilter === 'all' || c.category === ctfFilter);
+  const remaining = group.filter(c => !userProgress.ctfSolved.includes(c.id));
+  const filtered = unsolvedOnly ? remaining : group;
+  document.getElementById('ctf-count').textContent = t('ctf.count', {
+    done: group.length - remaining.length, total: group.length
+  });
   grid.innerHTML = filtered.map((c, index) => {
     const solved = userProgress.ctfSolved.includes(c.id);
-    const materialType = getCTFMaterialType(c);
-    const stars = Array.from({length:5}, (_,i) => `<span class="${i<c.difficulty?'f':''}">★</span>`).join('');
-    return `<button type="button" class="ctf-card reveal ${solved?'solved':''}" style="--reveal-delay: ${(index % 4)*35}ms" onclick="openCTF('${c.id}')">
-      <div class="ctf-title">${esc(currentLang === 'en' ? (c.titleEn || c.title) : c.title)}${(c.materialType!=='case' && (c.codeable||c.category==='Crypto'))?' <span style="font-size:9px;opacity:0.5;margin-left:4px">⌨</span>':''}${(c.simulated||c.category==='Web')?' <span style="font-size:9px;opacity:0.5;margin-left:4px">⌐</span>':''}</div>
-      <div class="ctf-meta">
-        <span class="badge">${c.category}</span>
-        ${materialType ? '<span class="badge material-type">' + t('ctf.' + materialType) + '</span>' : ''}
-        <span class="badge cyan diff-stars">${stars}</span>
-        <span class="badge green">${c.points} pts</span>
-      </div>
+    const material = getCTFMaterialType(c);
+    const bars = Array.from({length: 5}, (_, i) => `<i class="${i < c.difficulty ? 'filled' : ''}"></i>`).join('');
+    const title = currentLang === 'en' ? c.titleEn || c.title : c.title;
+    return `<button class="ctf-card reveal ${solved ? 'solved' : ''}" data-category="${c.category}"
+        style="--reveal-delay:${(index % 4) * 35}ms" onclick="openCTF('${c.id}')">
+      <span class="ctf-meta"><span class="ctf-category">${c.category}</span>
+        <span>${c.points} pts</span></span>
+      <span class="ctf-title">${esc(title)}</span>
+      <span class="ctf-meta">
+        <span class="difficulty-meter" role="img" aria-label="${t('ctf.difficulty',{n:c.difficulty})}">${bars}</span>
+        ${material ? `<span>${t('ctf.' + material)}</span>` : ''}
+        ${solved ? `<span class="ctf-solved">✓ ${t('ctf.solvedLabel')}</span>` : '<span class="challenge-arrow" aria-hidden="true">↗</span>'}
+      </span>
     </button>`;
-  }).join('');
+  }).join('') || `<p class="empty-state" role="status">${t('ctf.none')}</p>`;
   refreshSurfaceMotion();
 }
 function filterCTF(cat, btn) {
@@ -1696,12 +1721,11 @@ function openCTF(id) {
       const modTitle = getModField(foundMod, 'title');
       const secTitle = getSectionField(foundSec, 'title');
       prereqWrap.innerHTML = `
-        <div class="ctf-prereq-banner" onclick="goToSectionFromCTF('${foundMod.id}', '${foundSec.id}')">
-          <span class="ctf-prereq-icon">📖</span>
+        <button type="button" class="ctf-prereq-banner" onclick="goToSectionFromCTF('${foundMod.id}', '${foundSec.id}')">
           <span class="ctf-prereq-label">${t('ctf.prereqTheory')}</span>
           <span class="ctf-prereq-link">${_escHtml(modTitle)} / ${_escHtml(secTitle)}</span>
-          <span class="ctf-prereq-arrow">▸</span>
-        </div>
+          <span class="ctf-prereq-arrow" aria-hidden="true">→</span>
+        </button>
       `;
     } else {
       prereqWrap.innerHTML = '';
@@ -1805,7 +1829,7 @@ function openCTF(id) {
   // Flag input
   document.getElementById('flag-input').value = '';
   document.getElementById('flag-feedback').textContent = '';
-  document.getElementById('ctf-modal').classList.add('open');
+  document.getElementById('ctf-modal').showModal();
 }
 
 function revealCTFHint() {
@@ -1830,7 +1854,12 @@ function revealCTFHint() {
 }
 
 function switchCTFTab(tab) {
-  document.querySelectorAll('.ctf-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.ctf-tab').forEach(button => {
+    const selected = button.dataset.tab === tab;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  });
   document.getElementById('ctf-panel-desc').style.display = tab === 'desc' ? '' : 'none';
   document.getElementById('ctf-panel-code').style.display = tab === 'code' ? '' : 'none';
   document.getElementById('ctf-panel-terminal').style.display = tab === 'terminal' ? '' : 'none';
@@ -2021,7 +2050,7 @@ async function sendCTFTerminal() {
   term.scrollTop = term.scrollHeight;
 }
 
-function closeCTFModal() { document.getElementById('ctf-modal').classList.remove('open'); }
+function closeCTFModal() { document.getElementById('ctf-modal').close(); }
 
 async function submitFlag() {
   const input = document.getElementById('flag-input').value.trim();
@@ -2098,11 +2127,35 @@ function spawnConfetti() {
 let cmEditor = null;
 const CM_MODE_MAP = { 'Python': 'python', 'JavaScript': 'javascript', 'C': 'text/x-csrc', 'Bash': 'shell', 'SQL': 'text/x-sql' };
 
+// Each view works with plain HTML while its optional CDN resources are loading.
+const enhancements = new Map();
+function loadEnhancement(name) {
+  if (enhancements.has(name)) return enhancements.get(name);
+  const template = document.getElementById(name + '-assets');
+  const assets = Array.from(template.content.children, source => new Promise(resolve => {
+    const asset = document.createElement(source.localName);
+    for (const attr of source.attributes) asset.setAttribute(attr.name, attr.value);
+    // Dynamic scripts otherwise run out of order (e.g. language modes before their editor).
+    if (source.localName === 'script') asset.async = false;
+    asset.onload = asset.onerror = resolve;
+    document.head.appendChild(asset);
+  }));
+  const ready = Promise.all(assets);
+  enhancements.set(name, ready);
+  return ready;
+}
+
 function initCodeMirror() {
   const ta = document.getElementById('code-editor');
-  if (!ta || typeof CodeMirror === 'undefined') return;
+  if (cmEditor || currentView !== 'practice' || !ta || typeof CodeMirror === 'undefined') return;
+  // Don't replace an editor while the learner is typing.
+  if (document.activeElement === ta) {
+    ta.addEventListener('blur', initCodeMirror, {once: true});
+    return;
+  }
   const isLight = document.documentElement.getAttribute('data-theme') === 'light';
   cmEditor = CodeMirror.fromTextArea(ta, {
+    mode: CM_MODE_MAP[(lessonExample || PRACTICES[currentPracticeIdx]).lang],
     lineNumbers: true,
     matchBrackets: true,
     autoCloseBrackets: true,
@@ -2117,6 +2170,32 @@ function initCodeMirror() {
 }
 
 let lessonExample = null;
+// Drafts live only in this page and are independent of the active UI language.
+const practiceDrafts = new Map();
+let editedPractice = null;
+function loadPracticeDraft(practice, starter) {
+  const field = document.getElementById('code-editor');
+  const text = cmEditor ? cmEditor.getValue() : field.value;
+  if (editedPractice && PRACTICES.includes(editedPractice)) {
+    if (text === editedPractice.starter || text === editedPractice.starterEn) {
+      practiceDrafts.delete(editedPractice);
+    } else {
+      practiceDrafts.set(editedPractice, text);
+    }
+  }
+  const value = practice === editedPractice && practice === lessonExample ? text :
+    practiceDrafts.get(practice) ?? starter;
+  editedPractice = practice;
+  if (cmEditor) {
+    cmEditor.setOption('mode', CM_MODE_MAP[practice.lang] || 'python');
+    if (text !== value) cmEditor.setValue(value);
+    requestAnimationFrame(() => cmEditor.refresh());
+  } else {
+    field.value = value;
+    loadEnhancement('editor').then(initCodeMirror);
+  }
+}
+
 function renderPractice(idx, keepDraft = false) {
   if (!keepDraft) lessonExample = null;
   currentPracticeIdx = idx;
@@ -2127,23 +2206,17 @@ function renderPractice(idx, keepDraft = false) {
   const pQ = currentLang==='en' && p.questionEn ? p.questionEn : p.question;
   document.getElementById('practice-title').textContent = pTitle;
   document.getElementById('practice-counter').textContent = t('practice.counter').replace('{n}', idx + 1).replace('{t}', PRACTICES.length);
-  document.getElementById('practice-counter-btm').textContent = t('practice.counter').replace('{n}', idx + 1).replace('{t}', PRACTICES.length);
+
   // 控制翻题按钮可见性（仅顶部）
   const isFirst = idx === 0, isLast = idx === PRACTICES.length - 1;
+  document.getElementById('practice-counter').hidden = !!lessonExample;
+  document.getElementById('return-to-lesson').hidden = !lessonExample;
   document.getElementById('btn-prev-top').style.display = isFirst ? 'none' : '';
-  document.getElementById('btn-next-top').style.display = isLast ? 'none' : '';
-  document.getElementById('practice-meta').innerHTML = `<span class="badge">${pCat}</span><span class="badge cyan">${t('practice.difficulty')}: ${'★'.repeat(p.difficulty)}${'☆'.repeat(5-p.difficulty)}</span>`;
+  document.getElementById('btn-next-top').style.display = isLast || lessonExample ? 'none' : '';
+  document.getElementById('practice-meta').textContent = pCat + '  ·  ' + t('ctf.difficulty',{n:p.difficulty});
   document.getElementById('practice-question').textContent = pQ;
   const starterCode = currentLang==='en' && p.starterEn ? p.starterEn : p.starter;
-  const previousCode = cmEditor ? cmEditor.getValue() : document.getElementById('code-editor').value;
-  const keepChanges = keepDraft && previousCode !== p.starter && previousCode !== p.starterEn;
-  if (cmEditor) {
-    cmEditor.setOption('mode', CM_MODE_MAP[p.lang] || 'python');
-    if (!keepChanges) cmEditor.setValue(starterCode);
-    setTimeout(() => cmEditor.refresh(), 50);
-  } else {
-    if (!keepChanges) document.getElementById('code-editor').value = starterCode;
-  }
+  loadPracticeDraft(p, starterCode);
   document.getElementById('editor-lang').textContent = p.lang;
   const output = document.getElementById('code-output');
   output.textContent = localSession?.runEnabled ? t('practice.clickRun') : practiceReference(p);
@@ -2160,7 +2233,12 @@ let practiceRun = 0;
 async function runCode() {
   const p = lessonExample || PRACTICES[currentPracticeIdx];
   const output = document.getElementById('code-output');
-  if (!localSession?.runEnabled) { output.textContent = practiceReference(p); return; }
+  if (!localSession?.runEnabled) {
+    output.textContent = practiceReference(p);
+    output.focus({preventScroll: true});
+    output.scrollIntoView({block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth'});
+    return;
+  }
   const request = ++practiceRun;
   userProgress.commandCount++;
   saveProgress();
@@ -2203,10 +2281,10 @@ const AGENT_RANKS = [
   {
     level: 1,
     id: 'script_kiddie',
-    titleZh: '脚本小子',
-    titleEn: 'Script Kiddie',
-    subtitleZh: '初探黑客门径 // Initial Access',
-    subtitleEn: 'Initial Access // Recon Learner',
+    titleZh: '新锐学员',
+    titleEn: 'Recruit',
+    subtitleZh: '基础训练',
+    subtitleEn: 'Foundation training',
     minExp: 0,
     maxExp: 499,
     clearanceZh: '等级 1 · 公开访问',
@@ -2271,6 +2349,13 @@ const AGENT_RANKS = [
     iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path><circle cx="12" cy="12" r="3"></circle></svg>'
   }
 ];
+
+function moduleCoverage(progress) {
+  const done = new Set(progress.completedSections || []);
+  const covered = MODULES.filter(mod =>
+    mod.chapters.some(chapter => chapter.sections.some(section => done.has(section.id))));
+  return { current: covered.length, total: MODULES.length };
+}
 
 const ACHIEVEMENTS = [
   {
@@ -2337,17 +2422,11 @@ const ACHIEVEMENTS = [
     icon: '👑',
     titleKey: 'ach.cyber_polymath.title',
     descKey: 'ach.cyber_polymath.desc',
-    check: (up) => {
-      const done = up.completedSections || [];
-      const prefixes = ['prog-', 'net-', 'crypto-', 'web-', 'pentest-', 'malware-', 'ctf-'];
-      return prefixes.every(p => done.some(s => s.startsWith(p)));
+    check: up => {
+      const { current, total } = moduleCoverage(up);
+      return total > 0 && current === total;
     },
-    progress: (up) => {
-      const done = up.completedSections || [];
-      const prefixes = ['prog-', 'net-', 'crypto-', 'web-', 'pentest-', 'malware-', 'ctf-'];
-      const c = prefixes.filter(p => done.some(s => s.startsWith(p))).length;
-      return { current: c, total: 7 };
-    }
+    progress: moduleCoverage
   }
 ];
 
@@ -2481,7 +2560,9 @@ function renderBadges() {
   grid.innerHTML = ACHIEVEMENTS.map(ach => {
     const isUnlocked = unlocked.includes(ach.id);
     const prog = ach.progress ? ach.progress(userProgress) : { current: isUnlocked ? 1 : 0, total: 1 };
-    const pct = prog.total ? Math.min(100, Math.round((prog.current / prog.total) * 100)) : (isUnlocked ? 100 : 0);
+    // Keep earned badges when the catalog grows or the learner clears only their reading history.
+    if (isUnlocked) prog.current = prog.total;
+    const pct = prog.total ? Math.min(100, Math.round((prog.current / prog.total) * 100)) : 0;
     const title = t(ach.titleKey);
     const desc = t(ach.descKey);
     const statusText = isUnlocked ? t('badges.unlocked') : t('badges.locked');
@@ -2705,11 +2786,20 @@ function renderProgress() {
 
   document.getElementById('module-prog-list').innerHTML = MODULES.map(m => {
     const p = userProgress.moduleProgress[m.id] || 0;
-    return `<div><div class="prog-item-label"><span>${getModuleIconSvg(m.id, m.icon)} ${getModField(m,'title')}</span><span>${p}%</span></div>
+    const next = m.chapters.flatMap(c => c.sections).find(s => !getSectionDone(s.id));
+    return `<div><a class="prog-item-label" href="#hub/${m.id}${next ? '/' + next.id : ''}"><span>${getModuleIconSvg(m.id, m.icon)} ${getModField(m,'title')}</span><span>${p}%</span></a>
     <div class="prog-bar"><div class="prog-fill" style="width:${p}%"></div></div></div>`;
   }).join('');
 
+  loadEnhancement('chart').then(renderRadar);
+
+  renderTimeline();
+}
+
+function renderRadar() {
+  if (currentView !== 'progress') return;
   const canvas = document.getElementById('radar-chart');
+  canvas.closest('.chart-card').hidden = typeof Chart === 'undefined';
   if (radarChart) { radarChart.destroy(); radarChart = null; }
   if (typeof Chart !== 'undefined') {
     radarChart = new Chart(canvas, {
@@ -2728,12 +2818,16 @@ function renderProgress() {
     },
     options: {
       responsive: true,
+      animation: !prefersReducedMotion(),
       scales: { r: { min: 0, max: 100, ticks: { display: false }, grid: { color: 'rgba(255,255,255,0.06)' }, angleLines: { color: 'rgba(255,255,255,0.06)' }, pointLabels: { color: '#8890a0', font: { size: 10, family: "'JetBrains Mono', monospace" } } } },
       plugins: { legend: { display: false } }
     }
   });
   }
 
+}
+
+function renderTimeline() {
   const tl = document.getElementById('timeline');
   const timeline = Array.isArray(userProgress.timeline) ? userProgress.timeline : [];
   if (!timeline.length) {
@@ -2876,13 +2970,13 @@ function openResetProgressModal() {
   const confirmChk = document.getElementById('check-reset-confirm');
   if (confirmChk) confirmChk.checked = false;
   setResetPreset('all');
-  modal.classList.add('open');
+  modal.showModal();
 }
 
 function closeResetProgressModal() {
   const modal = document.getElementById('reset-progress-modal');
   if (!modal) return;
-  modal.classList.remove('open');
+  modal.close();
 }
 
 function setResetPreset(type) {
@@ -3026,37 +3120,51 @@ let toolModes = {};
 TOOLS.forEach(t => { if (t.modes) toolModes[t.id] = t.modes[0]; });
 
 function renderTools() {
-  const _t = t; // preserve global t() translation function
-  document.getElementById('tools-grid').innerHTML = TOOLS.map(tool => {
-    if (tool.id === 'caesar') {
-      return `<div class="tool-card" id="tool-caesar">
-        <div class="tool-name">${tool.icon} ${_t('tool.caesar')}</div>
-        <div class="tool-desc">${_t('tool.caesar.subtitle')}</div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <label style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)">SHIFT:</label>
-          <input type="number" id="caesar-shift" value="13" min="0" max="25" style="width:56px;background:var(--bg-input);border:1px solid var(--border-subtle);color:var(--text-main);font-family:var(--font-mono);padding:4px 8px;font-size:12px;outline:none" oninput="updateCaesar()">
-        </div>
-        <textarea class="tool-input" id="caesar-in" placeholder="${_t('tool.caesarInputPlaceholder')}" oninput="updateCaesar()" rows="2"></textarea>
-        <div class="tool-arrow">↓</div>
-        <textarea class="tool-output" id="caesar-out" placeholder="${_t('tool.caesarOutputPlaceholder')}" readonly rows="2"></textarea>
-      </div>`;
-    }
-    const tabs = tool.modes ? `<div class="tool-tabs">${tool.modes.map(m => `<button class="tool-tab ${m===toolModes[tool.id]?'active':''}" onclick="setToolMode('${tool.id}','${m}',this)">${m}</button>`).join('')}</div>` : '';
-    return `<div class="tool-card" id="tool-${tool.id}">
-      <div class="tool-name">${tool.icon} ${_t('tool.'+tool.id) || tool.name}</div>
-      <div class="tool-desc">${_t('tool.'+tool.id+'.desc') || tool.desc}</div>
-      ${tabs}
-      <textarea class="tool-input" id="${tool.id}-in" placeholder="${_t('tool.inputPlaceholder')}" oninput="runTool('${tool.id}')" rows="2"></textarea>
-      <div class="tool-arrow">↓</div>
-      <textarea class="tool-output" id="${tool.id}-out" placeholder="${_t('tool.outputPlaceholder')}" readonly rows="2"></textarea>
-    </div>`;
+  const grid = document.getElementById('tools-grid');
+  const inputs = new Map(Array.from(grid.querySelectorAll('textarea,input'), el => [el.id, el.value]));
+  grid.innerHTML = TOOLS.map(tool => {
+    const id = tool.id;
+    const name = t('tool.' + id);
+    const caesar = id === 'caesar';
+    const input = t(caesar ? 'tool.caesarInputPlaceholder' : 'tool.inputPlaceholder');
+    const output = t(caesar ? 'tool.caesarOutputPlaceholder' : 'tool.outputPlaceholder');
+    const controls = caesar ?
+      `<label class="shift-field">${t('tool.shift')} <input type="number" id="caesar-shift"
+        value="13" min="0" max="25" oninput="updateCaesar()"></label>` :
+      tool.modes.map(mode => `<button class="tool-tab" aria-pressed="${mode === toolModes[id]}"
+        onclick="setToolMode('${id}','${mode}',this)">${mode}</button>`).join('');
+    return `<section class="tool-card" id="tool-${id}">
+      <h2 class="tool-name">${name}</h2>
+      <p class="tool-desc">${t(caesar ? 'tool.caesar.subtitle' : 'tool.' + id + '.desc')}</p>
+      <div class="tool-tabs">${controls}</div>
+      <textarea class="tool-input" id="${id}-in" aria-label="${name} · ${input}" placeholder="${input}"
+        oninput="${caesar ? 'updateCaesar()' : `runTool('${id}')`}" rows="3"></textarea>
+      <div class="tool-result"><label for="${id}-out">${t('practice.output')}</label>
+        <button onclick="copyResult('${id}',this)" aria-live="polite">${t('ai.copy')}</button>
+      </div>
+      <textarea class="tool-output" id="${id}-out" placeholder="${output}" readonly rows="3"></textarea>
+    </section>`;
   }).join('');
-  bindHashTool();
+  for (const [id, value] of inputs) document.getElementById(id).value = value;
+}
+async function copyResult(id, button) {
+  const output = document.getElementById(id + '-out');
+  if (!output.value) {
+    document.getElementById(id + '-in').focus();
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(output.value);
+    button.textContent = t('ai.copied');
+  } catch {
+    output.select();
+    button.textContent = t('tool.copyManually');
+  }
+  setTimeout(() => { button.textContent = t('ai.copy'); }, 1800);
 }
 function setToolMode(id, mode, btn) {
   toolModes[id] = mode;
-  document.querySelectorAll(`#tool-${id} .tool-tab`).forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  for (const tab of btn.parentElement.querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab === btn));
   runTool(id);
 }
 function runTool(id) {
@@ -3085,116 +3193,143 @@ async function runHashTool(id,input){
   try{const buf=await crypto.subtle.digest(mode,new TextEncoder().encode(input));out.value=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('')}
   catch(e){out.value=t('tool.fail')}
 }
-function bindHashTool(){
-  const inp=document.getElementById('hash-in');
-  if(inp)inp.addEventListener('input',()=>runTool('hash'));
-}
-
 // ============================================================
 // SEARCH
 // ============================================================
 let SEARCH_INDEX = [];
 
+let searchHits = [];
+let activeHit = -1;
 function buildSearchIndex() {
-  if (typeof MODULES === 'undefined' || typeof CTF_CHALLENGES === 'undefined') return;
   SEARCH_INDEX = [
     ...MODULES.flatMap(m => [
-      { type: t('search.type.module'), title: getModField(m,'title'), sub: getModField(m,'desc'), action:()=>navigate('hub',m.id) },
+      { type: t('search.type.module'), title: getModField(m,'title'), sub: getModField(m,'desc'),
+        aliases: [m.title, m.titleEn, t('home.subject.' + m.id)], action: () => navigate('hub',m.id) },
       ...m.chapters.flatMap(c => c.sections.map(s => ({
-        type: t('search.type.chapter'), title: getSectionField(s,'title'), sub: getModField(m,'title')+' › '+getChapterField(c,'title'), action:()=>loadSection(m.id,s.id)
+        type: t('search.type.chapter'), title: getSectionField(s,'title'),
+        sub: getModField(m,'title') + ' › ' + getChapterField(c,'title'),
+        aliases: [s.title, s.titleEn, s.id], action: () => loadSection(m.id,s.id)
       })))
     ]),
+    ...PRACTICES.map((p,index) => ({
+      type: t('search.type.practice'), title: currentLang === 'en' ? p.titleEn || p.title : p.title,
+      aliases: [p.title, p.titleEn], sub: p.lang,
+      action: () => { currentPracticeIdx = index; navigate('practice'); }
+    })),
     ...CTF_CHALLENGES.map(c => ({
-      type: 'CTF', title: currentLang==='en'&&c.titleEn?c.titleEn:c.title, sub: c.category+' · '+c.points+' pts', action:()=>{navigate('ctf');setTimeout(()=>openCTF(c.id),200)}
+      type: 'CTF', title: currentLang === 'en' ? c.titleEn || c.title : c.title,
+      sub: c.category + ' · ' + c.points + ' pts', aliases: [c.title, c.titleEn, c.id],
+      action: () => { navigate('ctf'); openCTF(c.id); }
     })),
     ...TOOLS.map(tool => ({
-      type: t('search.type.tool'), title: t('tool.'+tool.id) || tool.name, sub: t('tool.'+tool.id+'.desc') || tool.desc, action:()=>navigate('tools')
+      type: t('search.type.tool'), title: t('tool.' + tool.id), sub: t('tool.' + tool.id + '.desc'),
+      aliases: [tool.name, tool.id], action: () => {
+        if (currentView !== 'tools') navigate('tools');
+        const input = document.getElementById(tool.id + '-in');
+        input.focus({preventScroll: true});
+        input.closest('.tool-card').scrollIntoView({block: 'center'});
+      }
     })),
     ...Object.entries(GLOSSARY).map(([term, def]) => ({
-      type: t('search.type.term'), title: term, sub: def.slice(0,60)+'...', action:()=>{}
+      type: t('search.type.term'), title: term, sub: def
     }))
   ];
 }
-if (typeof MODULES !== 'undefined') {
-  buildSearchIndex();
-}
 
 function openSearch() {
-  document.getElementById('search-overlay').classList.add('open');
-  setTimeout(()=>document.getElementById('search-input').focus(),50);
+  if (!SEARCH_INDEX.length) buildSearchIndex();
+  const dialog = document.getElementById('search-overlay');
+  const input = document.getElementById('search-input');
+  input.value = '';
+  doSearch('');
+  dialog.showModal();
+  input.focus();
 }
+
 function closeSearch() {
-  document.getElementById('search-overlay').classList.remove('open');
-  document.getElementById('search-input').value='';
-  document.getElementById('search-results').innerHTML='<div class="search-empty">' + t('search.empty') + '</div>';
+  document.getElementById('search-overlay').close();
 }
-function closeSearchIfBackdrop(e){if(e.target===document.getElementById('search-overlay'))closeSearch()}
-function doSearch(q) {
-  const res=document.getElementById('search-results');
-  if(!q.trim()){res.innerHTML='<div class="search-empty">' + t('search.empty') + '</div>';return}
-  const ql=q.toLowerCase();
-  // Token-based fuzzy search: split query into words, each must match somewhere
-  const tokens = ql.split(/\s+/).filter(t => t.length > 0);
-  const hits=SEARCH_INDEX.filter(x => {
-    const text = (x.title + ' ' + x.sub).toLowerCase();
-    return tokens.every(token => text.includes(token));
-  }).slice(0,12);
-  if(!hits.length){res.innerHTML='<div class="search-empty">' + t('search.noResult') + '</div>';return}
-  // Highlight matching keywords safely (single-pass regex over escaped text)
-  function hl(text){
-    if (!text) return '';
-    const escaped = _escHtml(text);
-    if (!tokens.length) return escaped;
-    const pattern = '(' + tokens.map(tok => tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')';
-    return escaped.replace(new RegExp(pattern, 'gi'),
-      '<mark style="background:rgba(0,255,65,0.18);color:var(--color-green);padding:0 2px;border-radius:1px">$1</mark>');
-  }
-  res.innerHTML=hits.map((h,i)=>`<div class="search-result-item" onclick="searchGo(${i})">
-    <span class="sr-type">${h.type}</span>
-    <div><div class="sr-title">${hl(h.title)}</div><div class="sr-sub">${hl(h.sub)}</div></div>
-  </div>`).join('');
-  window._searchHits=hits;
+function closeSearchIfBackdrop(event) {
+  if (event.target.id === 'search-overlay') closeSearch();
 }
-function searchGo(i){window._searchHits[i]?.action();closeSearch()}
 
-// ============================================================
-
-// ============================================================
-// COUNT-UP ANIMATION
-// ============================================================
-function animateCountUp(el, target, duration){
-  if(!el) return;
-  if(target <= 0 || prefersReducedMotion()) { el.textContent = target; return; }
-  const start = performance.now();
-  const initial = 0;
-  function tick(now){
-    const elapsed = Math.max(0, (now || performance.now()) - start);
-    const progress = Math.max(0, Math.min(elapsed / duration, 1));
-    const eased = 1 - Math.pow(1 - progress, 3);
-    el.textContent = Math.floor(initial + (target - initial) * eased);
-    if(progress < 1) {
-      requestAnimationFrame(tick);
-    } else {
-      el.textContent = target;
+function doSearch(query) {
+  const list = document.getElementById('search-results');
+  const input = document.getElementById('search-input');
+  const message = document.getElementById('search-message');
+  const q = query.trim().toLowerCase();
+  const tokens = q.split(/\s+/);
+  activeHit = -1;
+  list.replaceChildren();
+  input.removeAttribute('aria-activedescendant');
+  searchHits = [];
+  if (q) {
+    for (const item of SEARCH_INDEX) {
+      const names = [item.title, ...(item.aliases || [])].filter(Boolean).map(name => name.toLowerCase());
+      const text = names.join(' ') + ' ' + item.sub.toLowerCase();
+      if (!tokens.every(token => text.includes(token))) continue;
+      // Exact matches and titles come before descriptions, regardless of content type.
+      const rank = names.includes(q) ? 0 : names.some(name => name.startsWith(q)) ? 1 :
+        names.some(name => tokens.every(token => name.includes(token))) ? 2 : 3;
+      searchHits.push({...item, rank});
     }
+    searchHits = searchHits.sort((a,b) => a.rank - b.rank).slice(0, 16);
   }
-  requestAnimationFrame(tick);
+  input.setAttribute('aria-expanded', String(searchHits.length > 0));
+  message.hidden = searchHits.length > 0;
+  message.textContent = t(q ? 'search.noResult' : 'search.empty');
+  if (!searchHits.length) return;
+
+  const pattern = new RegExp('(' + tokens.map(token => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  const highlight = value => value.split(pattern).map((part, i) =>
+    i % 2 ? '<mark>' + _escHtml(part) + '</mark>' : _escHtml(part)).join('');
+  list.innerHTML = searchHits.map((hit,i) => `
+    <div role="option" class="search-result-item" id="result-${i}" aria-selected="false" onclick="searchGo(${i})">
+      <span class="sr-type">${hit.type}</span>
+      <div><div class="sr-title">${highlight(hit.title)}</div>
+        <div class="sr-sub">${highlight(hit.sub)}</div></div>
+      <span aria-hidden="true">${hit.action ? '↵' : '⌄'}</span>
+    </div>`).join('');
+  list.scrollTop = 0;
+  selectHit(0);
 }
-function triggerCountUp(){
-  const statTargets = {
-    'stat-chapters': (typeof MODULES !== 'undefined') ? MODULES.flatMap(m => m.chapters.flatMap(c => c.sections)).length : 0,
-    'stat-exercises': (typeof PRACTICES !== 'undefined') ? PRACTICES.length : 10,
-    'stat-ctf': (typeof CTF_CHALLENGES !== 'undefined') ? CTF_CHALLENGES.length : 28,
-    'stat-tools': (typeof TOOLS !== 'undefined') ? TOOLS.length : 6
-  };
-  Object.keys(statTargets).forEach(id => {
-    const el = document.getElementById(id);
-    if(!el) return;
-    const target = parseInt(el.dataset.target) || statTargets[id] || 0;
-    animateCountUp(el, target, 1600);
+function selectHit(index) {
+  const list = document.getElementById('search-results');
+  list.children[activeHit]?.setAttribute('aria-selected','false');
+  activeHit = (index + searchHits.length) % searchHits.length;
+  const row = list.children[activeHit];
+  row.setAttribute('aria-selected','true');
+  document.getElementById('search-input').setAttribute('aria-activedescendant', row.id);
+  row.scrollIntoView({block: 'nearest', behavior: 'instant'});
+}
+function searchGo(index) {
+  const hit = searchHits[index];
+  if (!hit) return;
+  if (!hit.action) {
+    const row = document.getElementById('result-' + index);
+    row.classList.toggle('expanded');
+    selectHit(index);
+    document.getElementById('search-input').focus();
+    return;
+  }
+  closeSearch();
+  hit.action();
+}
+
+if (typeof document !== 'undefined') {
+  document.getElementById('search-input').addEventListener('keydown', event => {
+    if (event.isComposing || !searchHits.length) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      selectHit(activeHit + (event.key === 'ArrowDown' ? 1 : -1));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      searchGo(activeHit);
+    }
   });
 }
 
+// ============================================================
 // STATUS BAR
 // ============================================================
 function updateStatusBar(){
@@ -3216,22 +3351,11 @@ function updateStatusBar(){
       rankEl.style.color = rankInfo.rank.color;
     }
 
-    const navBadge = document.getElementById('nav-rank-badge');
-    const navText = document.getElementById('nav-rank-text');
-    if (navBadge && navText) {
-      navText.textContent = `LV.${rankInfo.rank.level} ${rankTitle.toUpperCase()}`;
-      navBadge.style.setProperty('--rank-accent', rankInfo.rank.color);
-      navBadge.style.borderColor = rankInfo.rank.color + '66';
-      navBadge.style.color = rankInfo.rank.color;
-      const dot = navBadge.querySelector('.rank-indicator-dot');
-      if (dot) {
-        dot.style.background = rankInfo.rank.color;
-        dot.style.boxShadow = `0 0 6px ${rankInfo.rank.color}`;
-      }
-    }
   }
 
   const motionEl = document.getElementById('status-motion-text');
+  const motionButton = document.querySelector('.city-motion');
+  motionButton.title = t(prefersReducedMotion() ? 'home.motionOff' : 'nav.reduceMotion');
   if (motionEl) {
     const isReduced = prefersReducedMotion();
     motionEl.textContent = isReduced ? 'MOTION: OFF' : 'MOTION: ON';
@@ -3274,7 +3398,7 @@ function initSurfaceMotion() {
   }
   document.addEventListener('pointermove', event => {
     if (currentView === 'hub' || prefersReducedMotion() || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    const card = event.target.closest('.module-card, .learning-start, .ctf-card, .tool-card, .stat-card');
+    const card = event.target.closest('.module-card, .ctf-card, .tool-card, .stat-card');
     if (!card) { clearGlow(); return; }
     if (activeCard !== card) { clearGlow(); activeCard = card; }
     if (frame) return;
@@ -3298,79 +3422,49 @@ function initSurfaceMotion() {
 }
 
 // ============================================================
-// MATRIX BACKGROUND
-// ============================================================
-function initMatrix() {
-  const canvas = document.getElementById('matrix-canvas');
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  const characters = '01<>[]{}:/=+ABCDEF';
-  const size = 20;
-  let drops = [], frame = 0, last = 0;
-  const active = () => !document.hidden && document.body.dataset.view === 'home' &&
-    document.documentElement.dataset.theme === 'dark' && !prefersReducedMotion();
+// A low-frequency rain layer only runs while the city is in view.
+function initCityRain() {
+  const canvas = document.getElementById('city-rain');
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !window.IntersectionObserver) return;
+  let drops = [], timer = 0, visible = false;
   function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    drops = Array.from({length: Math.ceil(canvas.width / size)}, () => Math.random() * canvas.height / size);
-    context.font = '12px monospace';
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    drops = Array.from({length: Math.ceil(canvas.width / 9)}, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      speed: 4 + Math.random() * 11
+    }));
   }
-  function draw(time) {
-    frame = 0;
-    if (!active()) return;
-    if (time - last >= 60) {
-      last = time;
-      context.fillStyle = 'rgba(6,6,9,.08)';
-      context.fillRect(0,0,canvas.width,canvas.height);
-      context.fillStyle = 'rgba(0,229,255,.35)';
-      drops.forEach((y,index) => {
-        context.fillText(characters[Math.floor(Math.random()*characters.length)], index*size, y*size);
-        drops[index] = y*size > canvas.height && Math.random() > .975 ? 0 : y+.45;
-      });
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const drop of drops) {
+      ctx.fillStyle = drop.speed > 10 ? 'rgba(170,218,255,.24)' : 'rgba(123,160,255,.16)';
+      ctx.fillRect(Math.round(drop.x), Math.round(drop.y), 1, Math.round(drop.speed));
+      drop.y += drop.speed;
+      if (drop.y > canvas.height) {
+        drop.y = -drop.speed;
+        drop.x = Math.random() * canvas.width;
+      }
     }
-    frame = requestAnimationFrame(draw);
   }
   function sync() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    if (active()) frame = requestAnimationFrame(draw);
-    else context.clearRect(0,0,canvas.width,canvas.height);
+    clearInterval(timer);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (visible && !document.hidden && !prefersReducedMotion()) timer = setInterval(draw, 50);
   }
-  resize();
-  window.addEventListener('resize', resize, {passive: true});
+  new ResizeObserver(resize).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(canvas);
+  new MutationObserver(sync).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
   document.addEventListener('visibilitychange', sync);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', sync);
-  const observer = new MutationObserver(sync);
-  observer.observe(document.documentElement, {attributes:true, attributeFilter:['class','data-theme']});
-  observer.observe(document.body, {attributes:true, attributeFilter:['data-view']});
-  sync();
 }
 
-// ============================================================
-// SCROLL REVEAL
-// ============================================================
 function scrollReveal() { refreshSurfaceMotion(); }
-
-// ============================================================
-// NEON CURSOR TRAIL
-// ============================================================
-(function(){
-  if (typeof document === 'undefined') return;
-  let trailTimeout;
-  document.addEventListener('mousemove', function(e) {
-    if (currentView === 'hub' || document.documentElement.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (trailTimeout) return;
-    trailTimeout = setTimeout(() => { trailTimeout = null; }, 40);
-    const dot = document.createElement('div');
-    dot.className = 'cursor-trail';
-    dot.style.left = (e.clientX - 3) + 'px';
-    dot.style.top = (e.clientY - 3) + 'px';
-    dot.style.width = '6px';
-    dot.style.height = '6px';
-    if (document.body) document.body.appendChild(dot);
-    setTimeout(() => { if (dot.parentNode) dot.remove(); }, 600);
-  });
-})();
 
 // ============================================================
 // COPY CODE
@@ -3383,190 +3477,6 @@ function copyCode(btn){
     btn.style.color='var(--color-green)';
     setTimeout(()=>{btn.textContent=orig;btn.style.color=''},1500);
   }).catch(()=>{btn.textContent='FAILED';setTimeout(()=>{btn.textContent='copy'},1500)});
-}
-
-// ============================================================
-// INTRO — Cyberpunk 2077 Deluxe
-// ============================================================
-let introActive = false;
-let introAnimFrameId = null;
-let introStartTime = 0;
-const INTRO_DURATION = 3800;
-let introFlashDone = false;
-
-// Noise canvas
-let introNoiseCtx = null;
-function initIntroNoise(){
-  try {
-  const c = document.getElementById('intro-noise');
-  if(!c) return;
-  c.width = window.innerWidth;
-  c.height = window.innerHeight;
-  introNoiseCtx = c.getContext('2d');
-  if(!introNoiseCtx) return;
-  function drawNoise(){
-    if(!introActive) return;
-    const w = c.width, h = c.height;
-    const idata = introNoiseCtx.createImageData(w, h);
-    const d = idata.data;
-    for(let i = 0; i < d.length; i += 4){
-      const v = Math.random() * 255 | 0;
-      d[i] = d[i+1] = d[i+2] = v;
-      d[i+3] = 18;
-    }
-    introNoiseCtx.putImageData(idata, 0, 0);
-    requestAnimationFrame(drawNoise);
-  }
-  drawNoise();
-  } catch(e) { console.error('initIntroNoise error:', e); }
-}
-
-// Glitch blocks
-function spawnGlitchBlock(){
-  if(!introActive) return;
-  const container = document.getElementById('intro-glitch-blocks');
-  if(!container) return;
-  const block = document.createElement('div');
-  block.className = 'intro-gblock';
-  const x = Math.random() * window.innerWidth * 0.8 | 0;
-  const y = Math.random() * window.innerHeight * 0.6 | 0;
-  const w = 20 + Math.random() * 120 | 0;
-  const h = 2 + Math.random() * 18 | 0;
-  const colors = ['#ff2a6d','var(--color-green)','#b400ff','#00f0ff','#ff6a00'];
-  block.style.cssText = 'left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;--gb-color:'+colors[Math.random()*colors.length|0];
-  container.appendChild(block);
-  setTimeout(function(){ block.remove(); }, 180 + Math.random() * 220);
-  if(introActive){
-    setTimeout(spawnGlitchBlock, 120 + Math.random() * 400);
-  }
-}
-
-// Terminal log
-const LOG_LINES = [
-  {text:'[OK] Neural network interface online', cls:'ok'},
-  {text:'[WARN] Firewall breached — sector 4', cls:'warn'},
-  {text:'[OK] Network uplink established', cls:'ok'},
-  {text:'[ERR] Biometric scan mismatch — retry', cls:'err'},
-  {text:'[OK] ICE v7.3 — bypassing...', cls:'ok'},
-  {text:'[WARN] Trace detected — countermeasures active', cls:'warn'},
-  {text:'[OK] Access granted — welcome, netrunner', cls:'ok'},
-];
-let logIdx = 0;
-function addLogLine(){
-  if(logIdx >= LOG_LINES.length || !introActive) return;
-  const el = document.getElementById('intro-log');
-  if(!el) return;
-  const d = document.createElement('div');
-  d.className = 'intro-log-line';
-  d.innerHTML = '<span class="'+LOG_LINES[logIdx].cls+'">'+LOG_LINES[logIdx].text+'</span>';
-  el.appendChild(d);
-  logIdx++;
-  if(introActive && logIdx < LOG_LINES.length){
-    setTimeout(addLogLine, 200 + Math.random() * 400);
-  }
-}
-
-// Progress bar animation (setInterval-based, ease-out + elastic overshoot)
-function animateBar(){
-  if(!introActive) return;
-  try {
-  const elapsed = performance.now() - introStartTime;
-  let t = Math.min(elapsed / INTRO_DURATION, 1);
-  let ease = 1 - Math.pow(1 - t, 3);
-  if(t > 0.92){
-    const ot = (t - 0.92) / 0.08;
-    ease = ease + Math.sin(ot * Math.PI * 3) * 0.03 * (1 - ot);
-  }
-  const pct = Math.min(ease * 100, 100);
-  const bar = document.getElementById('intro-bar-fill');
-  const pctEl = document.getElementById('intro-pct');
-  const statusEl = document.getElementById('intro-status');
-  if(bar) bar.style.width = pct + '%';
-  if(pctEl) pctEl.textContent = Math.round(pct) + '%';
-  if(statusEl){
-    if(pct < 30) statusEl.textContent = 'LOADING NEURAL DRIVERS... ' + Math.round(pct) + '%';
-    else if(pct < 60) statusEl.textContent = 'PARSING DATA FRAGMENTS... ' + Math.round(pct) + '%';
-    else if(pct < 90) statusEl.textContent = 'COMPILING SECURITY MATRIX... ' + Math.round(pct) + '%';
-    else statusEl.textContent = 'SYSTEM READY. ' + Math.round(pct) + '%';
-  }
-  if(t >= 1){
-    cancelAnimationFrame(introAnimFrameId);
-    introAnimFrameId = null;
-    triggerFlash();
-  } else {
-    introAnimFrameId = requestAnimationFrame(animateBar);
-  }
-  } catch(e) {
-    console.error('animateBar error:', e);
-    skipIntro();
-  }
-}
-
-function markIntroSeen() {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem('cyberedu_intro_seen', '1');
-    }
-  } catch(e) {}
-}
-
-function triggerFlash(){
-  markIntroSeen();
-  if(introFlashDone) return;
-  introFlashDone = true;
-  const flash = document.getElementById('intro-flash');
-  if(flash){
-    flash.style.animation = 'flash-white 0.6s ease-out forwards';
-  }
-  setTimeout(function(){ skipIntro(false); }, 500);
-}
-
-function playIntro(){
-  const earlyHide = document.getElementById('intro-early-hide');
-  if (earlyHide) earlyHide.remove();
-  const intro = document.getElementById('intro-screen');
-  if(!intro) return;
-  introActive = true;
-  introFlashDone = false;
-  logIdx = 0;
-  introStartTime = performance.now();
-  intro.style.display = 'flex';
-  intro.classList.remove('fade-out');
-  const logEl = document.getElementById('intro-log');
-  if(logEl) logEl.innerHTML = '';
-  const barFill = document.getElementById('intro-bar-fill');
-  if(barFill) barFill.style.width = '0%';
-  const pctEl = document.getElementById('intro-pct');
-  if(pctEl) pctEl.textContent = '0%';
-  const flashEl = document.getElementById('intro-flash');
-  if(flashEl) flashEl.style.animation = 'none';
-  try { initIntroNoise(); } catch(e) { console.error('initIntroNoise error:', e); }
-  setTimeout(spawnGlitchBlock, 500);
-  setTimeout(addLogLine, 200);
-  introAnimFrameId = requestAnimationFrame(animateBar);
-  // Safety timeout: force skip intro if animation gets stuck
-  setTimeout(function(){ if(introActive) { console.warn('Intro safety timeout triggered'); skipIntro(true); } }, INTRO_DURATION + 2000);
-}
-
-function skipIntro(immediate = false){
-  markIntroSeen();
-  introActive = false;
-  introFlashDone = true;
-  if(introAnimFrameId) { cancelAnimationFrame(introAnimFrameId); introAnimFrameId = null; }
-  const intro = document.getElementById('intro-screen');
-  if(intro) {
-    if (immediate) {
-      intro.style.display = 'none';
-      intro.classList.remove('fade-out');
-    } else {
-      intro.classList.add('fade-out');
-      setTimeout(function(){
-        if(intro) intro.style.display = 'none';
-      }, 350);
-    }
-  }
-  const nc = document.getElementById('intro-noise');
-  if(nc){ nc.width = 0; nc.height = 0; }
 }
 
 // ============================================================
@@ -3622,12 +3532,12 @@ function openShortcutsModal() {
     </div>
   `).join('');
 
-  modal.classList.add('active');
+  modal.showModal();
 }
 
 function closeShortcutsModal() {
   const modal = document.getElementById('shortcuts-modal');
-  if (modal) modal.classList.remove('active');
+  if (modal) modal.close();
 }
 
 function navigateSectionRel(dir) {
@@ -3651,15 +3561,8 @@ function navigateSectionRel(dir) {
 
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', function(e) {
-    // 1. Skip intro on any key if active or visible
-    const introEl = document.getElementById('intro-screen');
-    const isIntroVisible = introEl && introEl.style.display !== 'none';
-    if ((typeof introActive !== 'undefined' && introActive) || isIntroVisible) {
-      if (typeof skipIntro === 'function') skipIntro(false);
-      return;
-    }
-
     // 2. Escape: priority stack of dismissals
+    if (document.querySelector('dialog[open]')) return;
     if (e.key === 'Escape') {
       const fsBlocks = document.querySelectorAll('.code-block.fullscreen');
       if (fsBlocks.length > 0) {
@@ -3674,20 +3577,11 @@ if (typeof document !== 'undefined') {
         document.body.classList.remove('code-fullscreen-active');
         return;
       }
-      const sm = document.getElementById('shortcuts-modal');
-      if (sm && sm.classList.contains('active')) {
-        closeShortcutsModal();
-        return;
-      }
       if (document.body.classList.contains('zen-mode')) {
         toggleZenMode(false);
         return;
       }
-      if (typeof closeSearch === 'function') closeSearch();
-      if (typeof closeCTFModal === 'function') closeCTFModal();
       if (typeof closeLabDrawer === 'function') closeLabDrawer();
-      if (typeof closeDiagnosticModal === 'function') closeDiagnosticModal();
-      if (typeof closeResetProgressModal === 'function') closeResetProgressModal();
       return;
     }
 
@@ -3698,17 +3592,11 @@ if (typeof document !== 'undefined') {
       return;
     }
 
-    // 4. Global hotkey: Ctrl+Enter or Cmd+Enter to run practice code / CTF
+    // 4. Global hotkey: Ctrl+Enter or Cmd+Enter for the current practice
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       if (currentView === 'practice') {
         e.preventDefault();
         if (typeof runCode === 'function') runCode();
-        return;
-      }
-      const ctfInput = document.getElementById('ctf-flag-input');
-      if (ctfInput && document.activeElement === ctfInput) {
-        e.preventDefault();
-        if (typeof submitCTFFlag === 'function') submitCTFFlag();
         return;
       }
     }
@@ -3780,7 +3668,6 @@ if (typeof document !== 'undefined') {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const button = document.getElementById('theme-toggle');
-  button.textContent = theme === 'light' ? '☾' : '☀';
   button.setAttribute('aria-pressed', String(theme === 'light'));
   if (cmEditor) cmEditor.setOption('theme', theme === 'light' ? 'default' : 'material-darker');
 }
@@ -5547,8 +5434,6 @@ function attachCodeAITools() {
         navigate('practice');
         lessonExample = example;
         renderPractice(0, true);
-        if (cmEditor) cmEditor.setValue(example.starter);
-        else document.getElementById('code-editor').value = example.starter;
       };
       toolbar.appendChild(runBtn);
     }
@@ -5695,13 +5580,13 @@ function openSkillDiagnostic() {
   diagUserAnswers = [];
   const container = document.getElementById('diag-modal-container');
   if (!container) return;
-  container.style.display = 'block';
   renderDiagnosticStep();
+  container.showModal();
 }
 
 function closeSkillDiagnostic() {
   const container = document.getElementById('diag-modal-container');
-  if (container) container.style.display = 'none';
+  container?.close();
 }
 
 function renderDiagnosticStep() {
@@ -5710,6 +5595,7 @@ function renderDiagnosticStep() {
 
   if (diagCurrentStep >= DIAGNOSTIC_QUESTIONS.length) {
     renderDiagnosticResults(container);
+    container.querySelector('.diag-close-btn').focus();
     return;
   }
 
@@ -5726,7 +5612,7 @@ function renderDiagnosticStep() {
   container.innerHTML = `
     <div class="diag-modal-backdrop" onclick="if(event.target===this)closeSkillDiagnostic()">
       <div class="diag-modal-card">
-        <button class="diag-close-btn" onclick="closeSkillDiagnostic()">&times;</button>
+        <button class="diag-close-btn" onclick="closeSkillDiagnostic()" aria-label="${t('search.close')}">&times;</button>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-right:36px">
           <span class="badge cyan">${_escHtml(categoryLabel)}</span>
           <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted)">${stepIndicator}</span>
@@ -5741,6 +5627,7 @@ function renderDiagnosticStep() {
         </div>
       </div>
     </div>`;
+  if (container.open) container.querySelector('.checkpoint-option').focus();
 }
 
 function handleDiagnosticAnswer(choice) {
@@ -5763,23 +5650,16 @@ function renderDiagnosticResults(container) {
     DIAGNOSTIC_QUESTIONS.map((q,i) => '<li><strong>' + categories[i] + ' · ' + t(correct[i] ? 'diag.correct' : 'diag.review') + '</strong>' +
       '<p>' + _escHtml((isEn ? q.optionsEn : q.options)[q.answer]) + '</p><a href="#hub/' + links[i] + '" onclick="closeSkillDiagnostic()">' + t('diag.reviewLesson') + '</a></li>').join('') +
     '</ul><h3>' + t('diag.chooseTrack') + '</h3><div class="diag-tracks-grid">' +
-    tracks.map(tr => '<button class="diag-track-card" onclick="applyTargetTrack(\'' + tr.id + '\',this)"><span class="diag-track-title">' +
+    tracks.map(tr => '<button class="diag-track-card" onclick="applyTargetTrack(\'' + tr.id + '\')"><span class="diag-track-title">' +
       t(tr.titleKey) + '</span><span class="diag-track-desc">' + t(tr.descKey) + '</span></button>').join('') + '</div></div></div>';
 }
 
-function applyTargetTrack(trackId, cardEl) {
-  const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
-  try {
-    localStorage.setItem('cyberedu_target_track', trackId);
-    renderLearningPath();
-    refreshSurfaceMotion();
-  } catch (e) {}
-  document.querySelectorAll('.diag-track-card').forEach(c => c.classList.remove('active'));
-  if (cardEl) cardEl.classList.add('active');
-  alert(isEn
-    ? '✓ Successfully set this track as your primary goal! Your next lesson for this path is now shown on the home page.'
-    : '✓ 已成功将此路线设为您的专属学习目标！首页将显示该路线的下一节课程。');
+function applyTargetTrack(trackId) {
+  try { localStorage.setItem('cyberedu_target_track', trackId); } catch {}
   closeSkillDiagnostic();
+  if (currentView !== 'home') navigate('home');
+  else renderHome();
+  showCurriculum('path', true);
 }
 
 // ── 5. Lab Environment Modal & Docker Recipes ──
@@ -5906,22 +5786,16 @@ async function initApp() {
       document.getElementById('sidebar-toggle').title = '展开侧边栏';
     }
     initTheme();
-    initCodeMirror();
     initAIChat();
     initAIDock();
     initSelectionToolbar();
     initNavigationMenu();
     applyFontSize(getSavedFontSize());
-    initMatrix();
-    renderHome();
-    renderCTF();
-    updateSidebar();
-    updateStatusBar();
+    initCityRain();
     initSurfaceMotion();
   } catch(e) { console.error('Init error:', e); }
   // Route based on URL hash if present, otherwise default to home
   routeFromHash();
-  skipIntro(true);
 }
 
 function routeFromHash() {
