@@ -403,7 +403,10 @@ input,textarea{font-family:var(--font-mono)}
   position: absolute;
   inset: 0;
   background: url('assets/night-city.webp') calc(var(--sky-anchor) * 100%) top / cover no-repeat;
-  transform-origin: 70% 0;
+}
+@media (min-width: 681px) {
+  /* Overscan supplies the camera travel without resampling the whole canvas. */
+  .city-layer { inset-inline: -8px; }
 }
 .cityscape::after {
   content: '';
@@ -646,7 +649,6 @@ input,textarea{font-family:var(--font-mono)}
   background: url('assets/subjects.webp') no-repeat;
   background-size: 300% 300%;
   transition: transform .38s cubic-bezier(.2,.75,.2,1);
-  filter: drop-shadow(0 6px 10px #03061a42);
 }
 .module-card h3 {
   max-width: 68%;
@@ -4364,7 +4366,8 @@ body[data-view="practice"] { --signal: #58ceff; }
   mask-image: linear-gradient(transparent 18%,#0008 85%,#000);
 }
 [data-theme="dark"] body:not(.in-hub) #topnav {
-  background: linear-gradient(100deg,#01020bf5,#06051af5 76%,#01020bf5);
+  background: linear-gradient(100deg,#01020b,#06051a 76%,#01020b);
+  backdrop-filter: none;
   border-bottom-color: #1a2450;
   box-shadow: 0 3px 28px #0103117a;
 }
@@ -4449,7 +4452,8 @@ body:not(.in-hub) .nav-link:not(.motion-toggle):hover::after {
 }
 #home-primary:is(:focus-visible,:hover) { background: linear-gradient(110deg,#99ffdf,#50f4ff); }
 #home-primary:focus-visible { outline: 2px solid #040625; outline-offset: -5px; }
-.hero-actions { width: fit-content; filter: drop-shadow(0 4px 13px #00ffd320); }
+.hero-actions { width: fit-content; }
+.hero-actions:has(#home-primary:hover) { filter: drop-shadow(0 0 12px #00ffd343); }
 .hero-actions > *::before {
   content: "";
   position: absolute;
@@ -4539,7 +4543,8 @@ body:not(.in-hub) .nav-link:not(.motion-toggle):hover::after {
 }
 .module-card .track-light {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 2px;
   pointer-events: none;
   color: var(--accent);
   background: linear-gradient(90deg,currentColor 0 31px,transparent 31px 35px,currentColor 35px 40px) 22px 0 / 40px 2px no-repeat;
@@ -4579,7 +4584,7 @@ body:not(.in-hub) .nav-link:not(.motion-toggle):hover::after {
   opacity: .58;
 }
 .subject-orbit::after { background: none; opacity: .22; transform: scale(1.23); }
-.subject-art { filter: drop-shadow(0 10px 10px #02051d79); transition: filter .34s,transform .25s; }
+.subject-art { filter: none; transition: filter .34s,transform .25s; }
 .module-card h3, .subject-count { transition: text-shadow .25s; }
 [data-theme="dark"] #modules-grid .module-card:is(:hover,:focus-visible) {
   border-color: var(--accent);

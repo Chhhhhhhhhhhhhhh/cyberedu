@@ -247,7 +247,8 @@ window.CyberMotion = (() => {
       yPan += (targetY-yPan)*Math.min(1,dt*11);
       yPan = clamp(yPan,0,Math.max(0,scrollY));
       wind *= Math.exp(-dt*3.4);
-      layer.style.transform = 'translate3d('+pan.toFixed(2)+'px,'+yPan.toFixed(2)+'px,0) scale(1.026)';
+      const offset = 'translate3d('+Math.round(pan)+'px, '+Math.round(yPan)+'px, 0px)';
+      if (layer.style.transform !== offset) layer.style.transform = offset;
       ctx.clearRect(0,0,w,h);
       ctx.save();
       ctx.translate(left,0);
