@@ -260,9 +260,7 @@ function navigate(view, moduleId, sectionId, replace = false) {
     if (noSidebar.includes(view)) { sidebar.classList.add('hidden'); main.classList.add('no-sidebar'); }
     else {
       sidebar.classList.remove('hidden'); main.classList.remove('no-sidebar');
-      const collapsed = sidebar.classList.contains('collapsed');
-      document.getElementById('sidebar-toggle').textContent = collapsed ? '»' : '«';
-      document.getElementById('sidebar-toggle').title = collapsed ? t('hub.sidebarExpand') : t('hub.sidebarToggle');
+      syncSidebarToggle(sidebar);
     }
 
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -378,410 +376,21 @@ function initNavigationMenu() {
     }
   });
 }
+function syncSidebarToggle(sidebar) {
+  const collapsed = sidebar.classList.contains('collapsed');
+  const button = document.getElementById('sidebar-toggle');
+  const label = collapsed ? 'hub.sidebarExpand' : 'hub.sidebarToggle';
+  button.textContent = collapsed ? '»' : '«';
+  button.dataset.i18nTitle = button.dataset.i18nAria = label;
+  button.title = t(label);
+  button.setAttribute('aria-label', button.title);
+  button.setAttribute('aria-expanded', String(!collapsed));
+}
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
-  if (currentView === 'hub' || prefersReducedMotion()) {
-    const collapsed = sidebar.classList.toggle('collapsed');
-    const toggle = document.getElementById('sidebar-toggle');
-    toggle.textContent = collapsed ? '»' : '«';
-    toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.title = t(collapsed ? 'hub.sidebarExpand' : 'hub.sidebarToggle');
-    try { localStorage.setItem('sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
-    return;
-  }
-  if (sidebar.classList.contains('collapsed')) {
-    expandGlitch();
-  } else if (!sidebar.classList.contains('glitching')) {
-    collapseGlitch();
-  }
-}
-
-// ============================================================
-// CYBERPUNK GLITCH COLLAPSE ANIMATION
-// ============================================================
-function collapseGlitch() {
-  const sidebar = document.getElementById('sidebar');
-  const canvas = document.getElementById('glitch-canvas');
-  const toggle = document.getElementById('sidebar-toggle');
-  const w = sidebar.offsetWidth;
-  const h = sidebar.offsetHeight;
-
-  if (w < 50) return; // already too narrow
-
-  canvas.width = w;
-  canvas.height = h;
-  canvas.style.cssText = 'display:block;position:fixed;left:0;top:var(--nav-h);width:' + w + 'px;height:' + h + 'px;z-index:5;pointer-events:none';
-  sidebar.classList.add('glitching');
-
-  const ctx = canvas.getContext('2d');
-  const DURATION = 1100;
-  let startTime = null;
-  let phase4FlashDone = false;
-
-  // Pre-generate "content" rows to simulate sidebar text
-  const contentRows = [];
-  const rowH = 16, gap = 8;
-  let y = 40;
-  // section headers + module items
-  for (let s = 0; s < 5; s++) {
-    contentRows.push({ y, x: 16, w: 60 + Math.random() * 30, h: 4, color: '#555', type: 'header' });
-    y += 12;
-    for (let i = 0; i < 3 + Math.floor(Math.random() * 4); i++) {
-      contentRows.push({ y, x: 28, w: 40 + Math.random() * 100, h: 2, color: Math.random() < 0.2 ? '#0f8' : '#444', type: 'item' });
-      y += rowH;
-    }
-    y += gap;
-  }
-
-  // Pre-generate a dissolution grid
-  const gridW = 20, gridH = 16;
-  const cols = Math.ceil(w / gridW), rows = Math.ceil(h / gridH);
-  const dissolveOrder = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++)
-      dissolveOrder.push({ r, c, prio: (c / cols) * 0.4 + (r / rows) * 0.3 + Math.random() * 0.3 });
-  dissolveOrder.sort((a, b) => b.prio - a.prio); // bottom-right dissolves first
-
-  function rng(seed) { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
-
-  function drawBackground(px, py, pw, ph, alpha) {
-    ctx.fillStyle = `rgba(6,6,9,${alpha})`;
-    ctx.fillRect(px, py, pw || w, ph || h);
-    // subtle grid
-    ctx.strokeStyle = `rgba(0,255,65,${0.03 * alpha})`;
-    ctx.lineWidth = 0.5;
-    for (let gx = 20; gx < (pw || w); gx += 20) { ctx.beginPath(); ctx.moveTo(gx, py); ctx.lineTo(gx, py + (ph || h)); ctx.stroke(); }
-    for (let gy = 20; gy < (ph || h); gy += 20) { ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px + (pw || w), gy); ctx.stroke(); }
-  }
-
-  function drawContent(px, py, pw) {
-    const cw = pw || w;
-    ctx.save();
-    if (px || py) { ctx.beginPath(); ctx.rect(px, py, cw, h); ctx.clip(); }
-    for (const row of contentRows) {
-      if (row.y < py || row.y > py + h) continue;
-      ctx.fillStyle = row.color;
-      ctx.fillRect(row.x + px, row.y, Math.min(row.w, cw - row.x - px - 4), row.h);
-    }
-    ctx.restore();
-  }
-
-  function drawScanlines(frame, intensity) {
-    for (let sy = 0; sy < h; sy += 4) {
-      const a = rng(frame * 7 + sy) * intensity * 0.35;
-      if (a > 0.02) { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.fillRect(0, sy, w, 2); }
-    }
-  }
-
-  function drawNoise(frame, intensity) {
-    const count = Math.floor(intensity * 80);
-    for (let i = 0; i < count; i++) {
-      const nx = rng(frame * 13 + i * 3) * w;
-      const ny = rng(frame * 17 + i * 5) * h;
-      ctx.fillStyle = rng(frame + i) < 0.5 ? 'rgba(0,255,65,0.5)' : 'rgba(6,6,9,0.7)';
-      ctx.fillRect(nx, ny, 2 + rng(frame * 19 + i) * 4, 1 + rng(frame * 23 + i) * 2);
-    }
-  }
-
-  function drawGlitchShift(frame, intensity) {
-    // Horizontal displacement of random horizontal bands
-    const bands = Math.floor(3 + intensity * 12);
-    for (let i = 0; i < bands; i++) {
-      const gy = Math.floor(rng(frame * 31 + i * 7) * h);
-      const gh = 8 + rng(frame * 37 + i * 9) * 40;
-      const shift = (rng(frame * 41 + i * 11) - 0.5) * intensity * 60;
-      // Clamp slice height to valid canvas bounds
-      const sliceH = Math.max(1, Math.min(Math.floor(gh), h - gy));
-      // Capture a slice of background+content, shift it
-      const slice = ctx.getImageData(0, gy, w, sliceH);
-      ctx.putImageData(slice, shift, gy);
-      // Redraw edge damage
-      if (shift > 0) ctx.fillStyle = 'rgba(6,6,9,0.9)'; else ctx.fillStyle = 'rgba(6,6,9,0.9)';
-      ctx.fillRect(shift > 0 ? 0 : w + shift, gy, Math.abs(shift), gh);
-    }
-  }
-
-  function drawRGBSplit(frame, intensity) {
-    // Simulate RGB channel separation on random blocks
-    const blocks = Math.floor(intensity * 10);
-    for (let i = 0; i < blocks; i++) {
-      const bx = rng(frame * 53 + i * 3) * w * 0.9;
-      const by = rng(frame * 59 + i * 5) * h * 0.9;
-      const bw = 20 + rng(frame * 61 + i) * 60;
-      const bh = 3 + rng(frame * 67 + i) * 12;
-      const off = intensity * 8;
-      ctx.fillStyle = `rgba(255,68,68,${0.12 * intensity})`;
-      ctx.fillRect(bx - off, by, bw, bh);
-      ctx.fillStyle = `rgba(0,255,65,${0.12 * intensity})`;
-      ctx.fillRect(bx, by, bw, bh);
-      ctx.fillStyle = `rgba(68,136,255,${0.12 * intensity})`;
-      ctx.fillRect(bx + off, by, bw, bh);
-    }
-  }
-
-  function drawDissolve(progress) {
-    // Grid-based dissolution: blocks get "eaten" revealing dark void
-    const threshold = progress * 1.15;
-    for (let i = 0; i < dissolveOrder.length; i++) {
-      const { r, c, prio } = dissolveOrder[i];
-      if (prio > threshold) continue; // not dissolved yet
-      const alpha = Math.min(1, (threshold - prio) * 3);
-      ctx.fillStyle = `rgba(6,6,9,${alpha})`;
-      ctx.fillRect(c * gridW, r * gridH, gridW + 1, gridH + 1);
-    }
-  }
-
-  function drawNarrowing(collapseProgress, frame) {
-    const cw = w - (w - 44) * collapseProgress;
-    // Draw glitchy trailing edge
-    ctx.strokeStyle = `rgba(0,255,65,${0.6 * (1 - collapseProgress)})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cw, 0);
-    for (let ey = 0; ey < h; ey += 6) {
-      ctx.lineTo(cw + (rng(frame * 73 + ey) - 0.5) * 12 * collapseProgress, ey);
-    }
-    ctx.stroke();
-    // Occasional spark on the edge
-    if (rng(frame * 0.3) < 0.4) {
-      const sy = rng(frame * 79) * h;
-      ctx.fillStyle = '#0f8';
-      ctx.shadowColor = '#0f8';
-      ctx.shadowBlur = 6;
-      ctx.fillRect(cw - 2, sy, 3, 1);
-      ctx.shadowBlur = 0;
-    }
-  }
-
-  function drawCRTFlash(alpha) {
-    const grad = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 1.2);
-    grad.addColorStop(0, `rgba(200,255,220,${alpha})`);
-    grad.addColorStop(0.4, `rgba(0,255,65,${alpha * 0.5})`);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-  }
-
-  // ---- Main animation loop ----
-  function animate(ts) {
-    try {
-    if (!startTime) startTime = ts;
-    const elapsed = ts - startTime;
-    const progress = Math.min(elapsed / DURATION, 1);
-    const frame = Math.floor(elapsed / 33); // ~30fps frame counter
-
-    // Clear
-    ctx.clearRect(0, 0, w, h);
-
-    if (progress < 0.85) {
-      // Full-width phases
-      drawBackground(0, 0, w, h, 1);
-      drawContent(0, 0, w);
-
-      if (progress < 0.25) {
-        // Phase 1: Signal degradation begins
-        const p1 = progress / 0.25;
-        drawScanlines(frame, p1 * 0.6);
-        drawNoise(frame, p1 * 0.3);
-        drawGlitchShift(frame, p1 * 0.2);
-      } else if (progress < 0.55) {
-        // Phase 2: Active interference
-        const p2 = (progress - 0.25) / 0.30;
-        drawScanlines(frame, 0.6 + p2 * 0.4);
-        drawNoise(frame, 0.3 + p2 * 0.5);
-        drawGlitchShift(frame, p2 * 0.8);
-        drawRGBSplit(frame, p2);
-      } else {
-        // Phase 3: Dissolution
-        const p3 = (progress - 0.55) / 0.30;
-        drawScanlines(frame, 1.0);
-        drawNoise(frame, 0.8 * (1 - p3));
-        drawGlitchShift(frame, (1 - p3) * 0.7);
-        drawDissolve(p3);
-      }
-    } else {
-      // Phase 4: Final narrowing collapse
-      const p4 = (progress - 0.85) / 0.15;
-      const cw = w - (w - 44) * p4;
-
-      drawBackground(0, 0, cw, h, 1);
-      drawContent(0, 0, cw);
-      drawScanlines(frame, 1.0);
-      drawDissolve(1.0); // fully dissolved within narrow area
-
-      // CRT flash at the very end
-      if (p4 > 0.7 && !phase4FlashDone) {
-        drawCRTFlash((p4 - 0.7) / 0.3 * 0.6);
-        if (p4 > 0.95) { phase4FlashDone = true; }
-      }
-
-      drawNarrowing(p4, frame);
-    }
-
-    if (progress < 1) {
-      requestAnimationFrame(animate);
-    } else {
-      // Animation complete
-      canvas.style.cssText = 'display:none';
-      sidebar.classList.remove('glitching');
-      sidebar.classList.add('collapsed');
-      toggle.textContent = '»';
-      toggle.title = t('hub.sidebarExpand');
-      localStorage.setItem('sidebar_collapsed', '1');
-    }
-    } catch(err) {
-      console.error('[Sidebar] collapse animation error:', err);
-      // Force completion on error to prevent stuck sidebar
-      canvas.style.cssText = 'display:none';
-      sidebar.classList.remove('glitching');
-      sidebar.classList.add('collapsed');
-      toggle.textContent = '»';
-      localStorage.setItem('sidebar_collapsed', '1');
-    }
-  }
-
-  requestAnimationFrame(animate);
-}
-
-// ============================================================
-// CYBERPUNK GLITCH EXPAND ANIMATION
-// ============================================================
-function expandGlitch() {
-  const sidebar = document.getElementById('sidebar');
-  const canvas = document.getElementById('glitch-canvas');
-  const toggle = document.getElementById('sidebar-toggle');
-  const fullW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w')) || 270;
-  const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 56;
-  const h = window.innerHeight - navH;
-
-  // Canvas covers the FULL sidebar expansion area (high z-index to appear above main content)
-  canvas.width = fullW;
-  canvas.height = h;
-  canvas.style.cssText = `display:block;position:fixed;left:0;top:${navH}px;width:${fullW}px;height:${h}px;z-index:10000;pointer-events:none;`;
-  sidebar.classList.add('glitching');
-
-  // Start sidebar expansion IMMEDIATELY (smooth width transition)
-  sidebar.classList.remove('collapsed');
-  sidebar.style.transition = `width 0.7s cubic-bezier(0.2, 0, 0.8, 1)`;
-  sidebar.style.width = fullW + 'px';
-
-  const ctx = canvas.getContext('2d');
-  const DURATION = 1100;
-  let startTime = null;
-
-  const messages = [
-    { time: 0, text: '> INIT SIDEBAR EXPANSION' },
-    { time: 120, text: '> SCANNING MODULES...' },
-    { time: 350, text: '> LOADING [==========>     ] 58%' },
-    { time: 600, text: '> LOADING [==================] 100%' },
-    { time: 780, text: '> ACCESS GRANTED \u2014 SIDEBAR ONLINE' },
-  ];
-
-  function drawScanlines(p) {
-    for (let sy = 0; sy < h; sy += 3) {
-      const a = 0.025 + Math.sin(p * 4 + sy * 0.05) * 0.015;
-      ctx.fillStyle = `rgba(0,0,0,${a})`;
-      ctx.fillRect(0, sy, fullW, 1);
-    }
-  }
-
-  function drawGrid() {
-    ctx.strokeStyle = 'rgba(0,255,65,0.035)';
-    ctx.lineWidth = 0.5;
-    for (let gx = 0; gx < fullW; gx += 28) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,h); ctx.stroke(); }
-    for (let gy = 0; gy < h; gy += 28) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(fullW,gy); ctx.stroke(); }
-  }
-
-  function drawProgressBar(p) {
-    const bx = 20, by = h - 55, bw = fullW - 40, bh = 4;
-    ctx.fillStyle = 'rgba(0,255,65,0.15)';
-    ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = '#00ff41';
-    ctx.shadowColor = '#00ff41';
-    ctx.shadowBlur = 6;
-    ctx.fillRect(bx, by, bw * Math.min(p * 1.2, 1), bh);
-    ctx.shadowBlur = 0;
-  }
-
-  function animate(ts) {
-    if (!startTime) startTime = ts;
-    const elapsed = ts - startTime;
-    const progress = Math.min(elapsed / DURATION, 1);
-    const frame = Math.floor(elapsed / 30);
-
-    ctx.clearRect(0, 0, fullW, h);
-
-    // Dark background (fades slightly as sidebar content becomes visible)
-    ctx.fillStyle = `rgba(6,6,9,${0.97 - progress * 0.5})`;
-    ctx.fillRect(0, 0, fullW, h);
-
-    drawGrid();
-    drawScanlines(progress);
-
-    if (progress < 0.6) {
-      // Phase 1: Terminal messages + static
-      const p1 = progress / 0.6;
-      ctx.font = '11px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#00ff41';
-      let lY = 45;
-      for (const m of messages) {
-        if (elapsed >= m.time) {
-          const age = elapsed - m.time;
-          const opacity = Math.min(1, age / 200);
-          ctx.globalAlpha = opacity;
-          if (age < 250) {
-            const chars = Math.floor(age / 250 * m.text.length);
-            ctx.fillText(m.text.substring(0, Math.max(0, chars)), 16, lY);
-          } else {
-            ctx.fillText(m.text, 16, lY);
-          }
-          ctx.globalAlpha = 1;
-        }
-        lY += 20;
-      }
-      // Static noise
-      const nc = Math.floor(p1 * 30);
-      for (let i = 0; i < nc; i++) {
-        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(0,255,65,0.25)' : 'rgba(6,6,9,0.4)';
-        ctx.fillRect(Math.random()*fullW, Math.random()*h, 2+Math.random()*3, 1+Math.random()*2);
-      }
-      // Progress bar
-      if (progress > 0.3) drawProgressBar((progress - 0.3) / 0.3);
-    } else if (progress < 0.85) {
-      // Phase 2: "ACCESS GRANTED" flash
-      const p2 = (progress - 0.6) / 0.25;
-      ctx.font = 'bold 22px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = `rgba(0,255,65,${0.7 * (1 - p2 * 0.4)})`;
-      ctx.shadowColor = '#00ff41';
-      ctx.shadowBlur = 15 * (1 - p2);
-      ctx.fillText('ACCESS GRANTED', fullW / 2, h / 2 - 15);
-      ctx.font = '12px "JetBrains Mono", monospace';
-      ctx.fillStyle = `rgba(0,255,65,${0.4 * (1 - p2)})`;
-      ctx.fillText('SIDEBAR MODULES ONLINE', fullW / 2, h / 2 + 10);
-      ctx.shadowBlur = 0;
-      ctx.textAlign = 'left';
-    } else {
-      // Phase 3: Fade out canvas
-      const p3 = (progress - 0.85) / 0.15;
-      ctx.fillStyle = `rgba(6,6,9,${p3 * 0.95})`;
-      ctx.fillRect(0, 0, fullW, h);
-    }
-
-    if (progress < 1) {
-      requestAnimationFrame(animate);
-    } else {
-      canvas.style.cssText = 'display:none';
-      sidebar.classList.remove('glitching');
-      sidebar.style.transition = '';
-      sidebar.style.width = '';
-      toggle.textContent = '\u00AB';
-      toggle.title = '\u6536\u8D77\u4FA7\u8FB9\u680F';
-      localStorage.setItem('sidebar_collapsed', '0');
-    }
-  }
-
-  requestAnimationFrame(animate);
+  const collapsed = sidebar.classList.toggle('collapsed');
+  syncSidebarToggle(sidebar);
+  try { localStorage.setItem('sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
 }
 
 // ============================================================
@@ -3610,26 +3219,10 @@ function applyTheme(theme) {
   button.setAttribute('aria-pressed', String(theme === 'light'));
   if (cmEditor) cmEditor.setOption('theme', theme === 'light' ? 'default' : 'material-darker');
 }
-let pendingTheme = null;
-function toggleTheme(event) {
-  const root = document.documentElement;
-  const theme = (pendingTheme || root.dataset.theme) === 'light' ? 'dark' : 'light';
+function toggleTheme() {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(theme);
   try { localStorage.setItem('cyberedu_theme', theme); } catch {}
-  if (prefersReducedMotion() || currentView === 'hub' || !document.startViewTransition) {
-    applyTheme(theme);
-    return;
-  }
-  const rect = document.getElementById('theme-toggle').getBoundingClientRect();
-  const x = event?.detail ? event.clientX : rect.x + rect.width/2;
-  const y = event?.detail ? event.clientY : rect.y + rect.height/2;
-  const radius = Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
-  root.style.setProperty('--iris-center', x+'px '+y+'px');
-  root.style.setProperty('--iris-radius', radius+'px');
-  pendingTheme = theme;
-  document.startViewTransition(() => {
-    applyTheme(theme);
-    if (pendingTheme === theme) pendingTheme = null;
-  });
 }
 function initTheme() {
   applyTheme(document.documentElement.dataset.theme || 'dark');
@@ -5735,10 +5328,7 @@ async function initApp() {
   try {
     // restore sidebar state
     if (localStorage.getItem('sidebar_collapsed') === '1') {
-      const sb = document.getElementById('sidebar');
-      sb.classList.add('collapsed');
-      document.getElementById('sidebar-toggle').textContent = '»';
-      document.getElementById('sidebar-toggle').title = '展开侧边栏';
+      document.getElementById('sidebar').classList.add('collapsed');
     }
     initTheme();
     initAIChat();

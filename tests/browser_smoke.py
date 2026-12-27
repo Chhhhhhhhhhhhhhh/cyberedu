@@ -21,7 +21,7 @@ from learning_experience import learning_experience
 from surface_experience import surface_experience
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ("cyberedu.html", "index.html", "style.css", "motion.js", "script.js", "content.js",
+ASSETS = ("cyberedu.html", "index.html", "style.css", "city.js", "motion.js", "script.js", "content.js",
           "progress.js", "flags-hash.js", "i18n.js", "sw.js", "manifest.json", "favicon.svg")
 
 
@@ -282,11 +282,12 @@ def smoke(browser, static, local, app):
           ['login-sample.log','capture.pcap','landscape.png','sql-filter-lab.py','ssh-triage.log'].map(async name=>{
             const res=await fetch('training/'+name); return res.ok && (await res.arrayBuffer()).byteLength>0;
           }))).every(Boolean)""")
-        assert page.evaluate("""async()=> (await Promise.all(
-          ['night-city','subjects'].map(async name=>{
-            const res=await fetch('assets/'+name+'.webp');
-            return res.ok && res.headers.get('content-type').startsWith('image/webp') && (await res.blob()).size>0;
-          }))).every(Boolean)""")
+        assert page.evaluate("""async()=> {
+          const res=await fetch('assets/subjects.webp');
+          return res.ok && res.headers.get('content-type').startsWith('image/webp') && (await res.blob()).size>0;
+        }""")
+        page.locator('.nav-logo').click()
+        expect(page.locator('#city-art')).to_have_attribute('data-painted','true')
         assert page.evaluate("""async()=> (await Promise.all(
           ['chakra-petch-latin','zcool-qingke-ui','jetbrains-mono-latin'].map(async name=>{
             const res=await fetch('assets/fonts/'+name+'.woff2'); return res.ok && (await res.arrayBuffer()).byteLength>0;
@@ -295,6 +296,8 @@ def smoke(browser, static, local, app):
         ctx.set_offline(False)
     open_view((app / "cyberedu.html").as_uri(), "hub/programming/prog-01-01")
     expect(page.locator(".complete-btn")).to_be_visible()
+    page.locator('.nav-logo').click()
+    expect(page.locator('#city-art')).to_have_attribute('data-painted','true')
     assert not errors, errors
     ctx.close()
 

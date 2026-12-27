@@ -22,15 +22,33 @@ def surface_experience(browser, public):
     page.goto(public+'#home',wait_until='domcontentloaded')
     expect(page.locator('#home-primary')).to_be_visible()
     expect(page.locator('#city-rain')).to_be_visible()
-    expect(page.locator('.city-cat')).to_be_visible()
-    effects = page.locator('#signal-fx')
-    assert effects.evaluate("el => getComputedStyle(el).pointerEvents") == 'none'
-    # Each short-lived effect should finish on its own, even with the city running.
-    for event, options in [('pointerdown', {'clientX':405, 'clientY':210, 'pointerType':'mouse'}),
-                           ('wheel', {'deltaY':90})]:
-        page.locator('.hero').dispatch_event(event, options)
-        expect(effects).to_be_visible()
-        expect(effects).to_be_hidden()
+    city = page.locator('#city-art')
+    expect(city).to_have_attribute('data-painted','true')
+    assert city.evaluate("""el => {
+        const ctx = el.getContext('2d');
+        const pixel = (x, y) => ctx.getImageData(x, y, 1, 1).data;
+        const moon = pixel(1421, 64), sky = pixel(200, 170), cursor = pixel(1700, 541);
+        return moon[0] > 155 && sky[0] < 65 && cursor[1] > 175;
+    }""")
+    page.locator('#topnav .nav-motion').click()
+    expect(page.locator('#city-rain')).to_be_hidden()
+    expect(city).to_be_visible()
+    # The cat's feet and roof should survive the cover crop on ultrawide screens.
+    for width in (320, 2560):
+        page.set_viewport_size({'width':width,'height':900})
+        assert city.evaluate("""el => {
+            const scale = Math.max(el.clientWidth/el.width, el.clientHeight/el.height);
+            return 646*scale <= el.clientHeight && document.documentElement.scrollWidth <= innerWidth;
+        }""")
+    page.set_viewport_size({'width':1440,'height':960})
+    page.locator('#topnav .nav-motion').click()
+    expect(page.locator('#city-rain')).to_be_visible()
+    page.mouse.move(640,220)
+    page.mouse.click(640,250)
+    page.mouse.wheel(0,120)
+    expect(page.locator('#signal-fx, .dialog-echo, .city-cat')).to_have_count(0)
+    assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('night-city.webp'))")
+    page.evaluate("scrollTo({top:0,behavior:'instant'})")
     assert not page.evaluate("""performance.getEntriesByType('resource').some(r => r.name.startsWith('https://'))""")
     page.locator('.view-switch [aria-controls="learning-path"]').click()
     expect(page.locator('#learning-path')).to_be_visible()
@@ -42,6 +60,8 @@ def surface_experience(browser, public):
     page.keyboard.press('Escape')
     expect(page.locator('#shortcuts-modal')).to_be_hidden()
     page.locator('#navSearchInput').click()
+    page.locator('#search-input').click()
+    expect(page.locator('.dialog-echo')).to_have_count(0)
     page.locator('#search-input').fill('base64')
     page.keyboard.press('Enter')
     expect(page.locator('#base64-in')).to_be_focused()
@@ -49,6 +69,12 @@ def surface_experience(browser, public):
     page.locator('#lang-toggle').click()
     expect(page.locator('#base64-out')).to_have_value('aGVsbG8=')
     page.locator('#nav-menu [onclick="navigate(\'practice\')"]').click()
+    sidebar = page.locator('#sidebar-toggle')
+    sidebar.click()
+    expect(sidebar).to_have_attribute('aria-expanded','false')
+    expect(page.locator('#glitch-canvas')).to_have_count(0)
+    sidebar.click()
+    expect(sidebar).to_have_attribute('aria-expanded','true')
     editor = page.locator('#code-editor')
     editor.fill('first draft')
     page.locator('#btn-next-top').click()
@@ -106,8 +132,7 @@ def surface_experience(browser, public):
     page.locator('#status-motion-toggle').click()
     expect(page.locator('#status-motion-toggle')).to_have_attribute('aria-pressed','true')
     expect(page.locator('#topnav .nav-motion')).to_have_attribute('aria-pressed','true')
-    expect(effects).to_be_hidden()
-    assert effects.evaluate('el => el.width') == 0
+    expect(page.locator('#signal-fx')).to_have_count(0)
     page.reload(wait_until='domcontentloaded')
     assert page.evaluate('prefersReducedMotion()')
     expect(page.locator('#ctf-grid .ctf-card').last).to_have_class(re.compile(r'\bvisible\b'))
@@ -154,7 +179,7 @@ def surface_experience(browser, public):
     # Reading catalog collapse is immediate and never blocks clicks with a glitch canvas.
     page.locator('#sidebar-toggle').click()
     expect(page.locator('#sidebar')).to_have_class(re.compile(r'\bcollapsed\b'))
-    expect(page.locator('#glitch-canvas')).to_be_hidden()
+    expect(page.locator('#glitch-canvas')).to_have_count(0)
     page.locator('#sidebar-toggle').click()
     page.locator('.sidebar-chapter-btn.active').hover()
     assert page.locator('.sidebar-chapter-btn.active').evaluate('el=>getComputedStyle(el).animationName') == 'none'
