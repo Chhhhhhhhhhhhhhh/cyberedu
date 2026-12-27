@@ -283,13 +283,13 @@ def smoke(browser, static, local, app):
             const res=await fetch('training/'+name); return res.ok && (await res.arrayBuffer()).byteLength>0;
           }))).every(Boolean)""")
         assert page.evaluate("""async()=> {
-          const res=await fetch('assets/subjects.webp');
-          return res.ok && res.headers.get('content-type').startsWith('image/webp') && (await res.blob()).size>0;
+          const res=await fetch('assets/subjects.svg');
+          return res.ok && res.headers.get('content-type').startsWith('image/svg+xml') && (await res.blob()).size>0;
         }""")
         page.locator('.nav-logo').click()
         expect(page.locator('#city-art')).to_have_attribute('data-painted','true')
         assert page.evaluate("""async()=> (await Promise.all(
-          ['chakra-petch-latin','zcool-qingke-ui','jetbrains-mono-latin'].map(async name=>{
+          ['chakra-petch-latin','cyberedu-han','jetbrains-mono-latin'].map(async name=>{
             const res=await fetch('assets/fonts/'+name+'.woff2'); return res.ok && (await res.arrayBuffer()).byteLength>0;
           }))).every(Boolean)""")
     finally:

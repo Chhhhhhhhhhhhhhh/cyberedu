@@ -423,16 +423,15 @@ const subjectArt = {
   programming:  { tile: 0, accent: '#47f7cb', topics: 'Python · C · Shell' },
   network:      { tile: 1, accent: '#52baff', topics: 'TCP/IP · DNS · HTTP' },
   cryptography: { tile: 2, accent: '#bd8aff', topics: 'AES · RSA · SHA' },
-  websec:       { tile: 3, accent: '#ff6bc0', topics: 'HTTP · OWASP · API' },
-  pentest:      { tile: 4, accent: '#ffa668', topics: 'Nmap · Burp Suite' },
-  cloudsec:     { tile: 5, accent: '#57d7ff', topics: 'Docker · Kubernetes' },
-  malware:      { tile: 6, accent: '#ff6296', topics: 'PE · ELF · YARA' },
-  dfir:         { tile: 7, accent: '#37ddd6', topics: 'SOC · PCAP · DFIR' },
-  'ctf-guide':  { tile: 8, accent: '#ffd264', topics: 'Web · Pwn · Reverse' }
+  websec:       { tile: 3, accent: '#74cbff', topics: 'HTTP · OWASP · API' },
+  pentest:      { tile: 4, accent: '#b5a5ff', topics: 'Nmap · Burp Suite' },
+  cloudsec:     { tile: 5, accent: '#58edd5', topics: 'Docker · Kubernetes' },
+  malware:      { tile: 6, accent: '#aeabff', topics: 'PE · ELF · YARA' },
+  dfir:         { tile: 7, accent: '#7bc9ff', topics: 'SOC · PCAP · DFIR' },
+  'ctf-guide':  { tile: 8, accent: '#55e8d2', topics: 'Web · Pwn · Reverse' }
 };
 
 function renderHome() {
-  document.querySelectorAll('.hero-title > span').forEach(span => { span.dataset.ink = span.textContent; });
   const lessons = MODULES.flatMap(m => m.chapters.flatMap(c =>
     c.sections.map(sec => ({ mod: m, sec }))));
   document.getElementById('modules-grid').innerHTML = MODULES.map((mod, index) => {
@@ -444,20 +443,15 @@ function renderHome() {
       t('home.lessons', {n: sections.length});
     const href = '#hub/' + mod.id + (done && next ? '/' + next.sec.id : '');
     return `<a class="module-card reveal" href="${href}"
-      style="--accent:${accent};--reveal-delay:${index % 3 * 55}ms;--drift:${index * -.61}s">
-      <span class="track-light" aria-hidden="true"></span>
-      <span class="subject-orbit" aria-hidden="true"></span>
+      style="--accent:${accent};--reveal-delay:${index % 3 * 55}ms">
       <span class="subject-art" aria-hidden="true" style="background-position:${tile % 3 * 50}% ${Math.floor(tile / 3) * 50}%"></span>
       <h3>${t('home.subject.' + mod.id)}</h3>
       <p>${topics}</p>
-      <span class="subject-count">${count}<span aria-hidden="true">→</span></span>
+      <span class="subject-count">${count}<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></span>
       ${done ? `<span class="subject-progress" style="width:${done / sections.length * 100}%"></span>` : ''}
     </a>`;
   }).join('');
-  document.getElementById('stat-chapters').textContent = lessons.length;
-  document.getElementById('stat-exercises').textContent = PRACTICES.length;
-  document.getElementById('stat-ctf').textContent = CTF_CHALLENGES.length;
-  document.getElementById('stat-tools').textContent = TOOLS.length;
+  document.getElementById('catalog-size').textContent = t('home.lessons',{n: lessons.length});
   renderResumeLearning(lessons);
   refreshSurfaceMotion();
 }
@@ -2731,10 +2725,34 @@ const TOOLS = [
 let toolModes = {};
 TOOLS.forEach(t => { if (t.modes) toolModes[t.id] = t.modes[0]; });
 
+const toolIcons = {
+  base64: 'M7 6 2 12l5 6m10 0 5-6-5-6m-3-3-4 18',
+  hash: 'M10 3 6 21M18 3l-4 18M4 8h18M2 16h18',
+  caesar: 'M4 9a8.5 8.5 0 0 1 15-3l2 3m0-6v6h-6M20 15a8.5 8.5 0 0 1-15 3l-2-3m0 6v-6h6',
+  url: 'M10 13a4.5 4.5 0 0 1 0-6.4l3-3a4.5 4.5 0 0 1 6.4 6.4l-2 2M14 11a4.5 4.5 0 0 1 0 6.4l-3 3A4.5 4.5 0 0 1 4.6 14l2-2',
+  hex: 'M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 22V12',
+  binary: 'M4 4h4v6H4zM16 4h2v6M6 14h2v6m7-6h4v6h-4z'
+};
+let activeTool = TOOLS[0].id;
+
+function selectTool(id) {
+  activeTool = id;
+  for (const button of document.querySelectorAll('.tool-picker button')) {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    panel.hidden = panel.id !== 'tool-' + id;
+    button.setAttribute('aria-pressed', String(!panel.hidden));
+  }
+}
+
 function renderTools() {
   const grid = document.getElementById('tools-grid');
   const inputs = new Map(Array.from(grid.querySelectorAll('textarea,input'), el => [el.id, el.value]));
-  grid.innerHTML = TOOLS.map(tool => {
+  const buttons = TOOLS.map(({id}) => `
+    <button type="button" aria-controls="tool-${id}" onclick="selectTool('${id}')">
+      <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="${toolIcons[id]}"/></svg>
+      ${id === 'base64' ? 'Base64' : id === 'url' ? 'URL' : t('tool.' + id)}
+    </button>`).join('');
+  grid.innerHTML = `<div class="tool-picker" role="group" aria-label="${t('tools.title')}">${buttons}</div>` + TOOLS.map(tool => {
     const id = tool.id;
     const name = t('tool.' + id);
     const caesar = id === 'caesar';
@@ -2749,6 +2767,7 @@ function renderTools() {
       <h2 class="tool-name">${name}</h2>
       <p class="tool-desc">${t(caesar ? 'tool.caesar.subtitle' : 'tool.' + id + '.desc')}</p>
       <div class="tool-tabs">${controls}</div>
+      <label class="tool-source" for="${id}-in">${t('tool.input')}</label>
       <textarea class="tool-input" id="${id}-in" aria-label="${name} · ${input}" placeholder="${input}"
         oninput="${caesar ? 'updateCaesar()' : `runTool('${id}')`}" rows="3"></textarea>
       <div class="tool-result"><label for="${id}-out">${t('practice.output')}</label>
@@ -2757,6 +2776,7 @@ function renderTools() {
       <textarea class="tool-output" id="${id}-out" placeholder="${output}" readonly rows="3"></textarea>
     </section>`;
   }).join('');
+  selectTool(activeTool);
   for (const [id, value] of inputs) document.getElementById(id).value = value;
 }
 async function copyResult(id, button) {
@@ -2837,6 +2857,7 @@ function buildSearchIndex() {
       type: t('search.type.tool'), title: t('tool.' + tool.id), sub: t('tool.' + tool.id + '.desc'),
       aliases: [tool.name, tool.id], action: () => {
         if (currentView !== 'tools') navigate('tools');
+        selectTool(tool.id);
         const input = document.getElementById(tool.id + '-in');
         input.focus({preventScroll: true});
         input.closest('.tool-card').scrollIntoView({block: 'center'});
@@ -2950,7 +2971,7 @@ function updateStatusBar(){
   const done=userProgress.completedSections.length;
   const pct=total?Math.round(done/total*100):0;
   const progEl = document.getElementById('status-progress');
-  if (progEl) progEl.textContent=`PROGRESS: ${pct}% (${done}/${total})`;
+  if (progEl) progEl.textContent = t('home.progress', {done, total}) + ' · ' + pct + '%';
 
   if (typeof getUserRank === 'function') {
     const rankInfo = getUserRank();
@@ -2959,7 +2980,7 @@ function updateStatusBar(){
 
     const rankEl = document.getElementById('status-rank');
     if (rankEl) {
-      rankEl.textContent = `RANK: [LV.${rankInfo.rank.level} ${rankTitle.toUpperCase()}]`;
+      rankEl.textContent = `LV.${rankInfo.rank.level} ${rankTitle}`;
       rankEl.style.color = rankInfo.rank.color;
     }
 
@@ -2968,7 +2989,7 @@ function updateStatusBar(){
   const motionEl = document.getElementById('status-motion-text');
   const isReduced = prefersReducedMotion();
   const action = t(isReduced ? 'home.motionOff' : 'nav.reduceMotion');
-  if (motionEl) motionEl.textContent = isReduced ? 'MOTION: OFF' : 'MOTION: ON';
+  if (motionEl) motionEl.textContent = action;
   document.querySelectorAll('.motion-toggle').forEach(button => {
     button.setAttribute('aria-pressed', String(isReduced));
     button.title = action;
@@ -2998,7 +3019,7 @@ function refreshSurfaceMotion() {
       entry.target.classList.toggle('in-frame', entry.isIntersecting);
       if (entry.isIntersecting) entry.target.classList.add('visible');
     });
-  }, {rootMargin: '0px 0px -24px 0px', threshold: .05});
+  }, {rootMargin: '0px 0px 48px 0px', threshold: .05});
   cards.forEach(el => revealObserver.observe(el));
 }
 function initSurfaceMotion() {
@@ -3472,19 +3493,20 @@ function newAIChat() {
 
 function toggleAIChat() {
   const panel = document.getElementById('ai-chat-panel');
-  const fab = document.getElementById('ai-fab');
   if (!panel) return;
   panel.classList.toggle('hidden');
   const isOpen = !panel.classList.contains('hidden');
+  document.querySelectorAll('[aria-controls="ai-chat-panel"]').forEach(button =>
+    button.setAttribute('aria-expanded', String(isOpen)));
   if (isOpen) {
-    if (fab) fab.style.display = 'none';
     const input = document.getElementById('ai-input');
     if (input) input.focus();
     if (panel.classList.contains('docked') && window.innerWidth > 1024) {
       document.body.classList.add('ai-docked');
     }
   } else {
-    if (fab) fab.style.display = 'flex';
+    const trigger = matchMedia('(max-width: 768px)').matches ? 'nav-menu-toggle' : 'ai-fab';
+    document.getElementById(trigger).focus({preventScroll: true});
     document.body.classList.remove('ai-docked');
   }
 }
@@ -3505,9 +3527,7 @@ function toggleAIDock() {
     try { localStorage.setItem('cyberedu_ai_docked', '0'); } catch(e) {}
   } else {
     panel.classList.add('docked');
-    panel.classList.remove('hidden');
-    const fab = document.getElementById('ai-fab');
-    if (fab) fab.style.display = 'none';
+    if (panel.classList.contains('hidden')) toggleAIChat();
     if (window.innerWidth > 1024) {
       document.body.classList.add('ai-docked');
     }

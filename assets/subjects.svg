@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="540" viewBox="0 0 540 540"
+     fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#c9ffff" stop-opacity=".26"/>
+      <stop offset=".46" stop-color="#8ae7fd" stop-opacity=".045"/>
+      <stop offset="1" stop-color="#8cbdff" stop-opacity=".17"/>
+    </linearGradient>
+    <linearGradient id="depth" x2="0" y2="1">
+      <stop stop-color="#050f24" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#021122" stop-opacity=".88"/>
+    </linearGradient>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4 4 0" stroke="#beffff" stroke-opacity=".29" stroke-width=".7"/>
+    </pattern>
+    <pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".68" fill="#92e6ff" fill-opacity=".3" stroke="none"/>
+    </pattern>
+    <radialGradient id="light">
+      <stop stop-color="#84e5ff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#50d9fa" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bed">
+      <circle cx="90" cy="90" r="89" fill="url(#light)" stroke="none"/>
+      <path d="M12 90 90 12l78 78-78 78Z" fill="url(#mesh)" stroke="none"/>
+      <path d="M19 69h5m-2.5-2.5v5M141 28h6m-3-3v6M150 132h6m-3-3v6M41 143h4" opacity=".7"/>
+    </g>
+    <path id="plane" d="m90 80 61 31-61 31-61-31Z"/>
+    <g id="base" stroke-width=".85">
+      <use href="#plane" y="12" opacity=".21" stroke-dasharray="2 3"/>
+      <use href="#plane" y="5" opacity=".42"/>
+      <use href="#plane" opacity=".75" fill="url(#glass)"/>
+      <path d="m29 111 61 31 61-31v5l-61 31-61-31Z" fill="currentColor" opacity=".15"/>
+      <path d="M90 142v6m-45-29 14 7m77-7-9 5" stroke-width="1.8"/>
+    </g>
+    <g id="cube">
+      <path d="M0 0 23-12 46 0v25L23 37 0 25Z" fill="url(#depth)"/>
+      <path d="M0 0 23-12 46 0 23 12Z" fill="url(#glass)"/>
+      <path d="M23 12v25l23-12V0Z" fill="url(#hatch)"/>
+      <path d="m5 8 12 6m-12-1 7 3.5" opacity=".75"/>
+    </g>
+    <g id="ring">
+      <circle r="51" stroke-dasharray="1 6.99" stroke-width="3" opacity=".63"/>
+      <circle r="55" stroke-width=".7" opacity=".34"/>
+      <path d="M-55 0a55 55 0 0 1 34-51M55 0a55 55 0 0 1-19 42" stroke-width="1.8"/>
+    </g>
+  </defs>
+
+  <!-- Terminal -->
+  <g color="#59fcdc">
+    <use href="#bed"/><use href="#base"/>
+    <g transform="matrix(1 -.44 0 1 44 70)" stroke-width="1.35">
+      <path d="M0 0 7 6v73l-7-6Z" fill="url(#hatch)"/>
+      <path d="M0 0h86l7 6H7Z" fill="url(#glass)"/>
+      <rect x="7" y="6" width="86" height="73" rx="3" fill="url(#depth)"/>
+      <path d="M7 21H93M7 9Q7 6 10 6H90Q93 6 93 9V21H7Z" fill="url(#glass)"/>
+      <path d="M14 14h1m6 0h1m6 0h1" stroke-width="2.8"/>
+      <path d="M13 68V29m75 44H38" opacity=".44"/>
+      <path d="m27 36 14 14-14 14m22-1h21" stroke-width="4" stroke-linejoin="miter" stroke-linecap="butt"/>
+      <path d="M71 14h14M78 27h9v8" opacity=".62"/>
+    </g>
+  </g>
+
+  <!-- Network -->
+  <g transform="translate(180)" color="#77c6ff">
+    <use href="#bed"/>
+    <g transform="translate(90 90) rotate(19)">
+      <circle r="53" fill="url(#glass)" stroke-width="1.35"/>
+      <g stroke-width=".9" opacity=".73">
+        <ellipse rx="20" ry="53"/><ellipse rx="41" ry="53"/><path d="M0-53V53"/>
+        <ellipse rx="53" ry="10"/>
+        <ellipse rx="48.5" ry="9.5" cy="-19"/><ellipse rx="48.5" ry="9.5" cy="19"/>
+        <ellipse rx="37" ry="7" cy="-37"/><ellipse rx="37" ry="7" cy="37"/>
+      </g>
+    </g>
+    <g transform="rotate(-29 90 90)">
+      <ellipse cx="90" cy="90" rx="78" ry="22" stroke-dasharray="2 4" opacity=".65"/>
+      <path d="M19 81A78 22 0 1 0 161 81" stroke-width="1.65"/>
+      <circle cx="125" cy="110" r="4" fill="currentColor"/>
+      <circle cx="17" cy="82" r="2.5" fill="currentColor"/>
+    </g>
+    <circle cx="90" cy="90" r="63" stroke-dasharray="1 6" opacity=".58"/>
+    <path d="M105 29a63 63 0 0 1 35 22M40 129a63 63 0 0 0 38 23" opacity=".75"/>
+  </g>
+
+  <!-- Lock -->
+  <g transform="translate(360)" color="#bba2ff">
+    <use href="#bed"/><use href="#base"/>
+    <g transform="matrix(1 -.42 0 1 48 86)" stroke-width="1.45">
+      <path d="M12 1v-18a24 28 0 0 1 48 0v20h-10v-19a14 17 0 0 0-28 0V2Z" fill="url(#glass)"/>
+      <path d="M17 1v-18a19 22 0 0 1 38 0v16" opacity=".52"/>
+      <path d="M0-3h70l12 11v53H12L0 50Z" fill="url(#depth)"/>
+      <path d="M0-3h70L82 8H12Z" fill="url(#glass)"/>
+      <path d="M0-3 12 8v53L0 50Z" fill="url(#hatch)"/>
+      <rect x="12" y="8" width="70" height="53" rx="2" fill="url(#glass)"/>
+      <path d="M42 34a8 8 0 1 1 10 0l2 13H40Z" fill="currentColor"/>
+      <path d="M19 25V15h11M64 54h11V44" opacity=".66"/>
+    </g>
+  </g>
+
+  <!-- Browser and shield -->
+  <g transform="translate(0 180)" color="#74cbff">
+    <use href="#bed"/><use href="#base"/>
+    <g transform="matrix(1 -.4 0 1 36 66)" stroke-width="1.3">
+      <rect width="90" height="71" rx="4" fill="url(#depth)"/>
+      <rect width="90" height="71" rx="4" fill="url(#glass)"/>
+      <path d="M0 16h90M10 26h43M10 34h22M10 53h30M10 61h22" opacity=".67"/>
+      <path d="M8 8h1m6 0h1m6 0h1" stroke-width="2.6"/>
+    </g>
+    <g transform="matrix(1 .18 0 1 110 67)">
+      <path d="M0 0 29 10V32Q28 53 0 68Q-28 53-29 32V10Z" fill="url(#depth)" stroke-width="1.6"/>
+      <path d="M0 6 23 14V32Q22 49 0 61Q-22 49-23 32V14Z" fill="url(#glass)"/>
+      <path d="m-11 32 8 8 16-17" stroke-width="3.5"/>
+    </g>
+  </g>
+
+  <!-- Scope -->
+  <g transform="translate(180 180)" color="#b5a5ff">
+    <use href="#bed"/>
+    <g transform="translate(90 90)">
+      <use href="#ring"/>
+      <circle r="42" fill="url(#glass)"/>
+      <circle r="30" stroke-dasharray="3 5" opacity=".8"/>
+      <circle r="18" stroke-width="1.7"/>
+      <path d="M-67 0h47m40 0h47M0-67v47m0 40v47" stroke-width="1.8"/>
+      <path d="M-5-47h10M-5 47H5M47-5V5M-47-5V5M2-2l53-53"/>
+      <path d="m0 0 34-35A48 48 0 0 1 47-9Z" fill="url(#hatch)" opacity=".8"/>
+      <circle r="4" fill="currentColor"/><circle cx="41" cy="-41" r="3" fill="currentColor"/>
+    </g>
+  </g>
+
+  <!-- Containers -->
+  <g transform="translate(360 180)" color="#58edd5">
+    <use href="#bed"/><use href="#base"/>
+    <g stroke-width="1.3">
+      <use href="#cube" x="38" y="83"/><use href="#cube" x="96" y="83"/>
+      <use href="#cube" x="67" y="99"/><use href="#cube" x="67" y="44"/>
+    </g>
+    <path d="M60 44 33 59v20M119 44l28 15v21M90 85v10" stroke-dasharray="3 4"/>
+  </g>
+
+  <!-- Processor -->
+  <g transform="translate(0 360)" color="#aeabff">
+    <use href="#bed"/>
+    <g transform="matrix(.79 .47 -.79 .47 90 90)">
+      <rect x="-40" y="-40" width="80" height="80" rx="4" fill="url(#glass)" stroke-width="1.5"/>
+      <rect x="-30" y="-30" width="60" height="60" fill="url(#hatch)" stroke-width="1"/>
+      <rect x="-19" y="-19" width="38" height="38" fill="url(#depth)" stroke-width="1.5"/>
+      <path id="pins" d="M-30-40v-13h-5v-12M-20-40v-21M-10-40v-28M0-40v-17l10-10M10-40v-14l14-14M20-40v-13M30-40v-20h5v-7"/>
+      <use href="#pins" transform="rotate(90)"/><use href="#pins" transform="rotate(180)"/><use href="#pins" transform="rotate(270)"/>
+      <path d="M-11-11h22v22h-22z" fill="currentColor"/>
+    </g>
+    <path d="M30 101v8l60 31 60-31v-8m-60 31v8" opacity=".65"/>
+  </g>
+
+  <!-- Evidence scan -->
+  <g transform="translate(180 360)" color="#7bc9ff">
+    <use href="#bed"/>
+    <g transform="translate(77 79)">
+      <circle r="49" fill="url(#glass)" stroke-width="1.4"/>
+      <circle r="43" stroke-dasharray="1 5"/>
+      <path d="M-29 10v-19m6 25v-29m6 20v-25m6 28v-35m6 38V-9m6 28v-31m6 37V-1m6 20V-6m6 22v-30m6 27V-7m6 11V-9" stroke-width="2"/>
+      <path d="M-39 0h78m-9 5 9-5-9-5" stroke-width="1.5"/>
+      <path d="m29 40 10 9 10-10-10-10M37 49l13-13 29 30-13 12Z" fill="url(#glass)" stroke-width="1.5"/>
+      <path d="m39 50 12-12 6 6-12 12Z" fill="url(#hatch)"/>
+    </g>
+  </g>
+
+  <!-- Flag -->
+  <g transform="translate(360 360)" color="#55e8d2">
+    <use href="#bed"/><use href="#base"/>
+    <path d="M67 118V34" stroke-width="3"/>
+    <path d="M67 37Q91 23 107 36T146 35V80Q127 94 107 81T67 82Z" fill="url(#glass)" stroke-width="1.6"/>
+    <path d="M67 37Q79 30 87 31v15q-10 0-20 6Zm20 9q12 0 20 5v15q-10-5-20-5Zm20-10q10 8 19 8v15q-10 0-19-8Zm19 23q10 0 20-9v15q-10 8-20 9Zm-59 8q11-7 20-6v15q-11-1-20 6Zm40-1q9 8 19 8v14q-10 0-19-7Z" fill="currentColor" opacity=".78" stroke="none"/>
+    <circle cx="67" cy="32" r="3" fill="currentColor"/>
+    <ellipse cx="67" cy="118" rx="14" ry="6"/><ellipse cx="67" cy="118" rx="22" ry="11" opacity=".5"/>
+  </g>
+</svg>

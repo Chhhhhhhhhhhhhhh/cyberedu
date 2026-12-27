@@ -120,7 +120,7 @@ const LANG = {
     "nav.reduceMotion": "减少动效",
     "code.moreTools": "更多",
     "code.tryExample": "试运行",
-    "home.intro": "用 5 节课写出 Python 日志分析工具。\n再探索网络协议、Web 安全与 CTF 挑战。",
+    "home.intro": "从 Python 日志分析到 Web 安全实战。",
     "home.browse": "课程视图",
     "home.firstProject": "用 Python 分析登录日志",
     "home.startBtn": "开始学习",
@@ -205,10 +205,6 @@ const LANG = {
 
     // Home
     'home.viewProgress': '查看进度',
-    "home.chapters": "节课程",
-    "home.exercises": "道练习",
-    "home.ctfChallenges": "个挑战",
-    "home.tools": "个工具",
     "home.coreDirections": "探索课程",
     "home.learningPath": "学习路径",
     'home.resumeLearning': '继续上次学习',
@@ -330,9 +326,9 @@ const LANG = {
     'progress.streak': '连续学习',
     'progress.days': '天',
     'progress.proficiency': "阅读覆盖率",
-    'progress.moduleProgress': "// 各模块阅读覆盖",
-    'progress.overview': '// 学习进度一览',
-    'progress.timeline': '// 最近学习记录',
+    'progress.moduleProgress': "各模块阅读覆盖",
+    'progress.overview': '学习进度一览',
+    'progress.timeline': '最近学习记录',
     'progress.emptyTimeline': '还没有学习记录。开始学习吧！',
     'progress.resetBtn': '↺ 重置进度',
     'progress.manageTitle': '// 数据管理与进度重置',
@@ -511,6 +507,7 @@ const LANG = {
     'tool.morse.desc': '摩尔斯电码编解码',
 
     // Tool placeholders
+    'tool.input': '输入',
     'tool.inputPlaceholder': '输入...',
     'tool.caesarInputPlaceholder': '输入文本...',
     'tool.caesarOutputPlaceholder': '加密结果...',
@@ -569,7 +566,7 @@ const LANG = {
   en: {
     "nav.lang": "Switch to Chinese",
     "nav.shortcuts": "Shortcuts (?)",
-    "home.eyebrow": "INTERACTIVE LEARNING",
+    "home.eyebrow": "CYBERSECURITY ACADEMY",
     "home.next": "Up next",
     "home.review": "Review lessons",
     "home.topics": "All topics",
@@ -602,7 +599,7 @@ const LANG = {
     "nav.reduceMotion": "Reduce motion",
     "code.moreTools": "More",
     "code.tryExample": "Try it",
-    "home.intro": "Build a Python log analyzer in five lessons. Then explore networks, web security and CTF challenges.",
+    "home.intro": "Learn Python by analyzing logs, then explore web security.",
     "home.browse": "Curriculum view",
     "home.firstProject": "Analyze sign-in logs with Python",
     "home.startBtn": "Start learning",
@@ -687,10 +684,6 @@ const LANG = {
 
     // Home
     'home.viewProgress': 'View Progress',
-    "home.chapters": "lessons",
-    "home.exercises": "exercises",
-    "home.ctfChallenges": "challenges",
-    "home.tools": "tools",
     "home.coreDirections": "Courses",
     "home.learningPath": "Learning path",
     'home.resumeLearning': 'Active Learning Session',
@@ -813,9 +806,9 @@ const LANG = {
     'progress.streak': 'Learning Streak',
     'progress.days': 'days',
     'progress.proficiency': "Reading coverage",
-    'progress.moduleProgress': "// READING COVERAGE BY SUBJECT",
-    'progress.overview': '// Progress Overview',
-    'progress.timeline': '// Recent Activity',
+    'progress.moduleProgress': "Reading coverage by subject",
+    'progress.overview': 'Progress overview',
+    'progress.timeline': 'Recent activity',
     'progress.emptyTimeline': 'No learning records yet. Start learning!',
     'progress.resetBtn': '↺ Reset Progress',
     'progress.manageTitle': '// Data Management & Progress Reset',
@@ -994,6 +987,7 @@ const LANG = {
     'tool.morse.desc': 'Morse code encode and decode',
 
     // Tool placeholders
+    'tool.input': 'Input',
     'tool.inputPlaceholder': 'Input...',
     'tool.caesarInputPlaceholder': 'Enter text...',
     'tool.caesarOutputPlaceholder': 'Encrypted result...',

@@ -95,11 +95,17 @@ try {
     <li><button class="nav-link" data-i18n="nav.progress" onclick="navigate('progress')">Progress</button></li>
     <li><button class="nav-link" data-i18n="nav.tools" onclick="navigate('tools')">Tools</button></li>
     <li class="mobile-search-item"><button class="nav-link" data-i18n="nav.search" onclick="closeNavigationMenu(true);openSearch()">Search</button></li>
-    <li class="mobile-search-item"><button class="nav-link" data-i18n="ai.fab" onclick="closeNavigationMenu(true);toggleAIChat()">AI tutor</button></li>
+    <li class="mobile-search-item"><button class="nav-link" data-i18n="ai.fab" aria-controls="ai-chat-panel" aria-expanded="false" onclick="closeNavigationMenu(true);toggleAIChat()">AI tutor</button></li>
     <li class="mobile-search-item"><button class="nav-link motion-toggle" onclick="toggleReducedMotion()" aria-pressed="false" data-i18n="nav.reduceMotion">Reduce motion</button></li>
   </ul>
   <button class="nav-search-wrap" id="navSearchInput" onclick="openSearch()" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span data-i18n="nav.search">Search</span><kbd>Ctrl K</kbd>
+  </button>
+  <button id="ai-fab" onclick="toggleAIChat()" data-i18n-aria="ai.fab" data-i18n-title="ai.fab" aria-label="AI tutor" aria-controls="ai-chat-panel" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M18 18H9l-5 3v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3Z"/>
+      <path d="m7 8 2.5 2.5L7 13m5 0h4"/>
+    </svg>
   </button>
   <button class="nav-motion motion-toggle" onclick="toggleReducedMotion()" data-i18n-aria="nav.reduceMotion" aria-label="Reduce motion" aria-pressed="false">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
@@ -154,24 +160,6 @@ try {
             <a id="home-primary" href="#hub/programming/prog-01-01"><span data-i18n="home.startBtn">Start learning</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <button onclick="openSkillDiagnostic()" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg><span data-i18n="diag.startBtn">Skill check</span></button>
           </div>
-          <div class="hero-stats">
-            <a class="hero-stat" href="#curriculum" onclick="event.preventDefault();showCurriculum('grid',true)">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg>
-              <strong id="stat-chapters"></strong><span data-i18n="home.chapters"></span>
-            </a>
-            <a class="hero-stat" href="#practice">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
-              <strong id="stat-exercises"></strong><span data-i18n="home.exercises"></span>
-            </a>
-            <a class="hero-stat" href="#ctf">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V3m0 1c6-5 9 4 15 0v11c-6 4-9-5-15 0"/></svg>
-              <strong id="stat-ctf"></strong><span data-i18n="home.ctfChallenges"></span>
-            </a>
-            <a class="hero-stat" href="#tools">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 1 3 3 1 4-4a6 6 0 0 1-7.5 7.5L7 21a2.8 2.8 0 0 1-4-4l7.5-7.5A6 6 0 0 1 18 2Z"/></svg>
-              <strong id="stat-tools"></strong><span data-i18n="home.tools"></span>
-            </a>
-          </div>
         </div>
         <button class="city-motion motion-toggle" onclick="toggleReducedMotion()" data-i18n-aria="nav.reduceMotion" data-i18n-title="nav.reduceMotion" aria-pressed="false">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/><path d="M6 3v18l14-9Z"/></svg>
@@ -179,7 +167,10 @@ try {
       </section>
       <section class="modules-section" id="curriculum" aria-labelledby="curriculum-title">
         <div class="section-header">
-          <h2 id="curriculum-title" data-i18n="home.coreDirections">Courses</h2>
+          <div class="catalog-head">
+            <h2 id="curriculum-title" data-i18n="home.coreDirections">Courses</h2>
+            <span id="catalog-size"></span>
+          </div>
           <div class="view-switch" role="group" data-i18n-aria="home.browse">
             <button onclick="showCurriculum('grid')" aria-pressed="true" aria-controls="modules-grid"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="home.topics">Topics</span></button>
             <button onclick="showCurriculum('path')" aria-pressed="false" aria-controls="learning-path"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg><span data-i18n="home.learningPath">Learning path</span></button>
@@ -236,7 +227,7 @@ try {
       <div class="practice-question" id="practice-question"></div>
       <div class="practice-layout">
         <div class="editor-wrap">
-          <div class="editor-header"><span id="editor-lang">Python</span><span style="font-size:10px;color:var(--text-muted)" data-i18n="practice.codeHint">输入你的代码或答案</span></div>
+          <div class="editor-header"><span id="editor-lang">Python</span><span style="font-size:12px;color:var(--text-muted)" data-i18n="practice.codeHint">输入你的代码或答案</span></div>
           <textarea class="editor-area" id="code-editor" aria-label="Code editor" spellcheck="false" data-i18n-placeholder="practice.codePlaceholder" placeholder="# 在此输入你的代码..."></textarea>
         </div>
         <div class="output-wrap">
@@ -476,14 +467,6 @@ try {
 <!-- ============================================================
      AI CHAT FLOATING WINDOW
      ============================================================ -->
-<button id="ai-fab" class="ai-fab" onclick="toggleAIChat()" aria-label="AI tutor" data-i18n-aria="ai.fab" data-i18n-title="ai.fab" aria-controls="ai-chat-panel">
-  <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
-    <path d="M11 1h2v4h5v2h2v2h2v8h-2v2h-3v3h-2v-3H6v-2H4V9h2V7h2V5h3zM2 10h2v6H2zM22 10h2v6h-2z" transform="translate(-1 0)"/>
-    <path fill="var(--bot-face)" d="M7 9h10v1h1v5h-1v1H7v-1H6v-5h1z"/>
-    <path d="M8 11h2v3H8zm6 0h2v3h-2z"/>
-  </svg>
-</button>
-
 <div id="ai-chat-panel" class="ai-chat-panel hidden" role="complementary" aria-label="AI 导师">
   <div class="ai-chat-header">
     <div style="display:flex;gap:8px;align-items:center">

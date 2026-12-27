@@ -1,11 +1,11 @@
 // Keep each deployment's shell and previously opened lessons available offline.
 const scope = self.registration.scope;
 const prefix = 'cyberedu:' + scope + ':';
-const version = prefix + 'night-city-3';
+const version = prefix + 'night-city-4';
 const shell = ['index.html', 'cyberedu.html', 'style.css', 'content.js', 'progress.js',
   'i18n.js', 'city.js', 'motion.js', 'script.js', 'flags-hash.js', 'favicon.svg', 'manifest.json',
-  'assets/subjects.webp',
-  'assets/fonts/chakra-petch-latin.woff2', 'assets/fonts/zcool-qingke-ui.woff2', 'assets/fonts/jetbrains-mono-latin.woff2',
+  'assets/subjects.svg',
+  'assets/fonts/chakra-petch-latin.woff2', 'assets/fonts/cyberedu-han.woff2', 'assets/fonts/jetbrains-mono-latin.woff2',
   'training/login-sample.log', 'training/capture.pcap', 'training/landscape.png',
   'training/sql-filter-lab.py', 'training/ssh-triage.log'];
 const shellURLs = new Set(shell.map(file => new URL(file, scope).href));

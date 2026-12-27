@@ -3,7 +3,7 @@ window.CyberMotion = (() => {
   'use strict';
 
   const TAU = 2 * Math.PI;
-  const cyan = '#38fff0', pink = '#ff49c6';
+  const cyan = '#38fff0', pink = '#bf95ff';
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
   const random = (min, max) => min + Math.random() * (max - min);
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -11,7 +11,7 @@ window.CyberMotion = (() => {
   let view, frame = 0, lastFrame = 0;
   let activeCard;
   const pointer = { x: 0, y: 0, moved: false, present: false };
-  const glowTargets = '.module-card,.ctf-card,.tool-card,.stat-card,.badge-card,.course-route > li';
+  const glowTargets = '.module-card,.ctf-card';
 
   function sizeCanvas(canvas, width, height, maxRatio) {
     // Bound the backing store on high-DPI and ultra-wide displays.
@@ -41,51 +41,17 @@ window.CyberMotion = (() => {
     ctx.stroke();
   }
 
-  // A stepped sprite, its running lights and turbine plumes are separate.
-  function skyCab(ctx, x, y, scale, t) {
+  // A single point of light moving along the orbit behind the clouds.
+  function satellite(ctx,t) {
+    const angle = t*.115 + .92;
+    const x = 213*Math.cos(angle), y = 33*Math.sin(angle);
+    if (Math.hypot(x,y)<78) return;
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
-    ctx.scale(scale, Math.abs(scale));
-    const fade = scale>0 ? clamp((1490-x)/110,0,1) :
-      clamp(Math.min(1700-x,x-660)/90,0,1);
-    const thrust = 83 + 12 * Math.sin(t * 26);
-    const plume = ctx.createLinearGradient(-thrust, 0, -13, 0);
-    plume.addColorStop(0, '#fc128600');
-    plume.addColorStop(.68, pink);
-    plume.addColorStop(1, '#ffedf7');
-    stroke(ctx,-thrust,2,-15,2,plume,2.7,.96*fade);
-    stroke(ctx,-thrust+26,6,-18,6,plume,1,.86*fade);
-    glow(ctx,-20,3,24,pink,.9*fade);
-    glow(ctx,21,3,21,cyan,.68*fade);
-    ctx.globalAlpha = fade;
-    function block(x,y,w,h,c) {
-      ctx.fillStyle = c;
-      ctx.fillRect(x,y,w,h);
-    }
-    block(-23,-3,38,10,'#090929');
-    block(-14,-7,21,13,'#0c103d');
-    block(-9,-10,11,4,'#141349');
-    block(9,-2,15,7,'#050927');
-    block(-14,6,30,2,'#151152');
-    block(-10,-10,13,1,'#ff89d7');
-    block(-21,-3,22,2,'#514395');
-    block(5,-5,5,3,'#67ecff');
-    block(-3,-7,9,4,'#388afe');
-    block(-11,-7,6,4,'#8b72ef');
-    block(11,-2,8,1,'#9a90ff');
-    block(-24,0,6,4,pink);
-    block(-25,1,5,2,'#ffffff');
-    block(16,0,9,2,'#ecffff');
-    block(19,2,6,1,cyan);
-    block(-13,7,10,1,cyan);
-    block(7,7,9,1,cyan);
-    block(-4,-12,4,2,Math.sin(t*4) > 0 ? pink : '#a459d1');
-    const beam = ctx.createLinearGradient(20,0,83,0);
-    beam.addColorStop(0,'#80fbffa5');
-    beam.addColorStop(1,'#6bcfff00');
-    ctx.fillStyle = beam;
-    ctx.beginPath();
-    ctx.moveTo(23,0); ctx.lineTo(83,1); ctx.lineTo(83,12); ctx.lineTo(23,3); ctx.fill();
+    ctx.translate(1421,97);
+    ctx.rotate(-.28);
+    glow(ctx,x,y,10,'#74f6ff',.66);
+    stroke(ctx,x-3,y,x+3,y,'#d7ffff',1.3,.93);
+    stroke(ctx,x,y-3,x,y+3,'#d7ffff',1.3,.93);
     ctx.restore();
   }
 
@@ -111,11 +77,7 @@ window.CyberMotion = (() => {
   }
 
   function skyline(ctx,t) {
-    const farX = 1700 - (t*70 + 115) % 1040;
-    skyCab(ctx,farX,67+13*Math.sin(t*.65),-.72,t);
-    const nearX = 490 + (t*113 + 385) % 1000;
-    const scale = 1.54 - (nearX-490)/1350;
-    skyCab(ctx,nearX,225-(nearX-490)*.11 + Math.sin(t*1.8)*6,scale,t);
+    satellite(ctx,t);
     train(ctx,(t*142)%660,1,cyan);
     train(ctx,494-(t*119+240)%710,-1,pink);
     // Tower beacons, shop signs, and reflected light on the rain-soaked roof.
@@ -213,7 +175,7 @@ window.CyberMotion = (() => {
       zoom = Math.max(w/art.width, h/art.height);
       const anchor = parseFloat(getComputedStyle(layer).getPropertyValue('--sky-anchor'));
       left = (w-art.width*zoom) * anchor;
-      rain = Array.from({length: Math.min(530,Math.ceil(w*h/1930))}, () => ({
+      rain = Array.from({length: Math.min(355,Math.ceil(w*h/3130))}, () => ({
         x: random(0,w), y: random(-20,h), depth: Math.pow(Math.random(),2), phase: random(0,TAU)
       }));
     }
@@ -239,7 +201,7 @@ window.CyberMotion = (() => {
       last = now;
       t += dt;
       const targetX = pointer.present && w>680 ? (pointer.x/innerWidth-.5)*-16 : 0;
-      const targetY = Math.min(scrollY*.19, h*.19);
+      const targetY = Math.min(scrollY*.1, h*.1);
       pan += (targetX-pan)*Math.min(1,dt*6);
       yPan += (targetY-yPan)*Math.min(1,dt*11);
       yPan = clamp(yPan,0,Math.max(0,scrollY));
@@ -294,16 +256,16 @@ window.CyberMotion = (() => {
       ctx.stroke();
     }
     function sunset(x,y,r) {
-      glow(ctx,x,y,r*3.7,'#f00693',.58);
+      glow(ctx,x,y,r*3.7,'#be4095',.37);
       ctx.save();
       ctx.beginPath();
       ctx.arc(x,y,r,0,TAU);
       ctx.clip();
       const sun=ctx.createLinearGradient(x,y-r,x,y+r);
-      sun.addColorStop(0,'#fff499');
-      sun.addColorStop(.4,'#ff6c7d');
-      sun.addColorStop(.85,'#fa18ac');
-      sun.addColorStop(1,'#8d14fc');
+      sun.addColorStop(0,'#fffad6');
+      sun.addColorStop(.4,'#ff938b');
+      sun.addColorStop(.85,'#e651a9');
+      sun.addColorStop(1,'#955cde');
       ctx.globalAlpha=1;
       ctx.fillStyle=sun;
       ctx.fillRect(x-r,y-r,r*2,r*.81);
@@ -324,7 +286,7 @@ window.CyberMotion = (() => {
           const py=.69+z*.62-(.35-z*.29)*peak;
           pts.push([x+k*width,h*py]);
         }
-        const c=row<5 ? '#ff51c5' : row<10 ? '#9c43fc' : '#478bff';
+        const c=row<5 ? '#ed77c8' : row<10 ? '#a47bf8' : '#529cfc';
         ctx.lineWidth=.8;
         ctx.globalAlpha=1;
         ctx.fillStyle='#0b0628';
@@ -498,8 +460,6 @@ window.CyberMotion = (() => {
       const x = pointer.x - rect.left, y = pointer.y - rect.top;
       activeCard.style.setProperty('--pointer-x', x+'px');
       activeCard.style.setProperty('--pointer-y', y+'px');
-      activeCard.style.setProperty('--art-x', (x/rect.width-.5)*16+'px');
-      activeCard.style.setProperty('--art-y', (y/rect.height-.5)*12+'px');
       activeCard.classList.add('pointer-active');
     }
     const moving = city?.draw(now);
