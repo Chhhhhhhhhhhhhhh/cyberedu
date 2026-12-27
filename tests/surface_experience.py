@@ -22,6 +22,15 @@ def surface_experience(browser, public):
     page.goto(public+'#home',wait_until='domcontentloaded')
     expect(page.locator('#home-primary')).to_be_visible()
     expect(page.locator('#city-rain')).to_be_visible()
+    expect(page.locator('.city-cat')).to_be_visible()
+    effects = page.locator('#signal-fx')
+    assert effects.evaluate("el => getComputedStyle(el).pointerEvents") == 'none'
+    # Each short-lived effect should finish on its own, even with the city running.
+    for event, options in [('pointerdown', {'clientX':405, 'clientY':210, 'pointerType':'mouse'}),
+                           ('wheel', {'deltaY':90})]:
+        page.locator('.hero').dispatch_event(event, options)
+        expect(effects).to_be_visible()
+        expect(effects).to_be_hidden()
     assert not page.evaluate("""performance.getEntriesByType('resource').some(r => r.name.startsWith('https://'))""")
     page.locator('.view-switch [aria-controls="learning-path"]').click()
     expect(page.locator('#learning-path')).to_be_visible()
@@ -74,6 +83,7 @@ def surface_experience(browser, public):
     card.hover()
     expect(card).to_have_class(re.compile(r'\bpointer-active\b'))
     page.locator('#nav-menu [onclick="navigate(\'ctf\')"]').click()
+    expect(page.locator('#view-ctf .scene-art')).to_be_visible()
     crypto = page.locator('#ctf-filters button').filter(has_text=re.compile('^Crypto$'))
     crypto.click()
     expect(crypto).to_have_attribute('aria-pressed','true')
@@ -95,6 +105,9 @@ def surface_experience(browser, public):
     shot('ctf-surface-dark')
     page.locator('#status-motion-toggle').click()
     expect(page.locator('#status-motion-toggle')).to_have_attribute('aria-pressed','true')
+    expect(page.locator('#topnav .nav-motion')).to_have_attribute('aria-pressed','true')
+    expect(effects).to_be_hidden()
+    assert effects.evaluate('el => el.width') == 0
     page.reload(wait_until='domcontentloaded')
     assert page.evaluate('prefersReducedMotion()')
     expect(page.locator('#ctf-grid .ctf-card').last).to_have_class(re.compile(r'\bvisible\b'))
@@ -102,12 +115,20 @@ def surface_experience(browser, public):
     page.emulate_media(reduced_motion='reduce')
     assert page.evaluate('prefersReducedMotion()')
     expect(page.locator('#status-motion-toggle')).to_have_attribute('aria-pressed','true')
+    # Turning animation on explicitly is possible even on an OS set to reduce.
+    page.locator('.nav-motion').click()
+    assert not page.evaluate('prefersReducedMotion()')
+    page.locator('.nav-motion').click()
+    assert page.evaluate('prefersReducedMotion()')
     page.emulate_media(reduced_motion='no-preference')
+    page.locator('.nav-motion').click()
+    assert not page.evaluate('prefersReducedMotion()')
 
     page.goto(public+'#hub/programming/prog-01-01',wait_until='domcontentloaded')
     block = page.locator('#article-body .code-block').first
     expect(block.locator('.code-toolbar')).to_be_visible()
     expect(page.locator('#city-rain')).to_be_hidden()
+    expect(page.locator('.scene-art')).to_have_count(0)
     expect(block.locator('.code-fs-btn')).to_be_hidden()
     block.locator('pre').hover()
     assert block.locator('pre').evaluate("el=>getComputedStyle(el,'::after').display") == 'none'

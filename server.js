@@ -731,7 +731,7 @@ function handleCTFVerify(req, res) {
 
 // ── Static files ─────────────────────────────────────────────
 const PUBLIC_FILES = new Set([
-  '/cyberedu.html', '/index.html', '/style.css', '/script.js', '/content.js', '/progress.js',
+  '/cyberedu.html', '/index.html', '/style.css', '/motion.js', '/script.js', '/content.js', '/progress.js',
   '/i18n.js', '/flags-hash.js', '/favicon.svg', '/manifest.json', '/sw.js', '/robots.txt',
   '/assets/night-city.webp', '/assets/subjects.webp',
   '/assets/fonts/chakra-petch-latin.woff2', '/assets/fonts/zcool-qingke-ui.woff2', '/assets/fonts/jetbrains-mono-latin.woff2',

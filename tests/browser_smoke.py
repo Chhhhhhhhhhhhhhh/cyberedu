@@ -21,7 +21,7 @@ from learning_experience import learning_experience
 from surface_experience import surface_experience
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ("cyberedu.html", "index.html", "style.css", "script.js", "content.js",
+ASSETS = ("cyberedu.html", "index.html", "style.css", "motion.js", "script.js", "content.js",
           "progress.js", "flags-hash.js", "i18n.js", "sw.js", "manifest.json", "favicon.svg")
 
 
@@ -277,6 +277,7 @@ def smoke(browser, static, local, app):
     try:
         page.reload(wait_until="domcontentloaded")
         expect(page.locator(".complete-btn")).to_be_visible()
+        assert page.evaluate("typeof window.CyberMotion === 'object'"), "Offline motion module missing"
         assert page.evaluate("""async()=> (await Promise.all(
           ['login-sample.log','capture.pcap','landscape.png','sql-filter-lab.py','ssh-triage.log'].map(async name=>{
             const res=await fetch('training/'+name); return res.ok && (await res.arrayBuffer()).byteLength>0;

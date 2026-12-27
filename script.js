@@ -169,17 +169,21 @@ if (typeof window !== 'undefined') window.addEventListener('storage', event => {
 function initReducedMotion() {
   try {
     const saved = localStorage.getItem('cyberedu_reduced_motion');
-    if (saved === 'true') {
-      document.documentElement.classList.add('reduced-motion');
-    }
+    document.documentElement.classList.toggle('reduced-motion', saved === 'true');
+    document.documentElement.classList.toggle('motion-override', saved === 'full');
   } catch(e) {}
 }
 
 function toggleReducedMotion() {
-  const isReduced = document.documentElement.classList.toggle('reduced-motion');
+  const reduce = !prefersReducedMotion();
+  // An explicit opt-in is needed to play motion on a device set to reduce it.
+  const allow = !reduce && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.toggle('reduced-motion', reduce);
+  document.documentElement.classList.toggle('motion-override', allow);
   try {
-    localStorage.setItem('cyberedu_reduced_motion', isReduced ? 'true' : 'false');
-  } catch(e) {}
+    localStorage.setItem('cyberedu_reduced_motion', allow ? 'full' : String(reduce));
+  } catch {}
+  window.CyberMotion?.sync();
   if (prefersReducedMotion()) {
     document.getAnimations().forEach(animation => animation.cancel());
     document.querySelectorAll('.pointer-active').forEach(el => el.classList.remove('pointer-active'));
@@ -273,11 +277,7 @@ function navigate(view, moduleId, sectionId, replace = false) {
     activeLink?.classList.add('active');
     activeLink?.setAttribute('aria-current', 'page');
 
-    if (view !== currentView && view !== 'hub' && !prefersReducedMotion()) {
-      const surface = document.getElementById('view-' + view);
-      surface?.animate([{opacity: .5, transform: 'translateY(6px)'}, {opacity: 1, transform: 'translateY(0)'}],
-        {duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'});
-    }
+    window.CyberMotion?.enter(view, currentView);
     currentView = view;
     document.body.classList.toggle('in-hub', view === 'hub');
     if (view !== 'hub' && document.body.classList.contains('zen-mode')) {
@@ -823,6 +823,7 @@ const subjectArt = {
 };
 
 function renderHome() {
+  document.querySelectorAll('.hero-title > span').forEach(span => { span.dataset.ink = span.textContent; });
   const lessons = MODULES.flatMap(m => m.chapters.flatMap(c =>
     c.sections.map(sec => ({ mod: m, sec }))));
   document.getElementById('modules-grid').innerHTML = MODULES.map((mod, index) => {
@@ -834,7 +835,9 @@ function renderHome() {
       t('home.lessons', {n: sections.length});
     const href = '#hub/' + mod.id + (done && next ? '/' + next.sec.id : '');
     return `<a class="module-card reveal" href="${href}"
-      style="--accent:${accent};--reveal-delay:${index % 3 * 55}ms">
+      style="--accent:${accent};--reveal-delay:${index % 3 * 55}ms;--drift:${index * -.61}s">
+      <span class="track-light" aria-hidden="true"></span>
+      <span class="subject-orbit" aria-hidden="true"></span>
       <span class="subject-art" aria-hidden="true" style="background-position:${tile % 3 * 50}% ${Math.floor(tile / 3) * 50}%"></span>
       <h3>${t('home.subject.' + mod.id)}</h3>
       <p>${topics}</p>
@@ -3354,13 +3357,15 @@ function updateStatusBar(){
   }
 
   const motionEl = document.getElementById('status-motion-text');
-  const motionButton = document.querySelector('.city-motion');
-  motionButton.title = t(prefersReducedMotion() ? 'home.motionOff' : 'nav.reduceMotion');
-  if (motionEl) {
-    const isReduced = prefersReducedMotion();
-    motionEl.textContent = isReduced ? 'MOTION: OFF' : 'MOTION: ON';
-    document.querySelectorAll('.motion-toggle').forEach(button => button.setAttribute('aria-pressed', String(isReduced)));
-  }
+  const isReduced = prefersReducedMotion();
+  const action = t(isReduced ? 'home.motionOff' : 'nav.reduceMotion');
+  if (motionEl) motionEl.textContent = isReduced ? 'MOTION: OFF' : 'MOTION: ON';
+  document.querySelectorAll('.motion-toggle').forEach(button => {
+    button.setAttribute('aria-pressed', String(isReduced));
+    button.title = action;
+    if (button.matches('.city-motion,.nav-motion')) button.setAttribute('aria-label', action);
+    if (button.classList.contains('nav-link')) button.textContent = action;
+  });
 }
 
 // ============================================================
@@ -3368,7 +3373,8 @@ function updateStatusBar(){
 // ============================================================
 function prefersReducedMotion() {
   return document.documentElement.classList.contains('reduced-motion') ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (!document.documentElement.classList.contains('motion-override') &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 let revealObserver = null;
 function refreshSurfaceMotion() {
@@ -3380,88 +3386,21 @@ function refreshSurfaceMotion() {
   }
   if (!revealObserver) revealObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        revealObserver.unobserve(entry.target);
-      }
+      entry.target.classList.toggle('in-frame', entry.isIntersecting);
+      if (entry.isIntersecting) entry.target.classList.add('visible');
     });
   }, {rootMargin: '0px 0px -24px 0px', threshold: .05});
-  cards.forEach(el => { if (!el.classList.contains('visible')) revealObserver.observe(el); });
+  cards.forEach(el => revealObserver.observe(el));
 }
 function initSurfaceMotion() {
-  let frame = 0, activeCard = null;
-  function clearGlow() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    activeCard?.classList.remove('pointer-active');
-    activeCard = null;
-  }
-  document.addEventListener('pointermove', event => {
-    if (currentView === 'hub' || prefersReducedMotion() || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    const card = event.target.closest('.module-card, .ctf-card, .tool-card, .stat-card');
-    if (!card) { clearGlow(); return; }
-    if (activeCard !== card) { clearGlow(); activeCard = card; }
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--pointer-x', (event.clientX - rect.left) + 'px');
-      card.style.setProperty('--pointer-y', (event.clientY - rect.top) + 'px');
-      card.classList.add('pointer-active');
-    });
-  }, {passive:true});
-  document.addEventListener('pointerout', event => { if (!event.relatedTarget) clearGlow(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clearGlow(); });
+  window.CyberMotion?.init(prefersReducedMotion);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
-    clearGlow();
     if (prefersReducedMotion()) document.getAnimations().forEach(animation => animation.cancel());
+    window.CyberMotion?.sync();
     refreshSurfaceMotion();
     updateStatusBar();
   });
   refreshSurfaceMotion();
-}
-
-// ============================================================
-// A low-frequency rain layer only runs while the city is in view.
-function initCityRain() {
-  const canvas = document.getElementById('city-rain');
-  const ctx = canvas.getContext('2d');
-  if (!ctx || !window.IntersectionObserver) return;
-  let drops = [], timer = 0, visible = false;
-  function resize() {
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    drops = Array.from({length: Math.ceil(canvas.width / 9)}, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      speed: 4 + Math.random() * 11
-    }));
-  }
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const drop of drops) {
-      ctx.fillStyle = drop.speed > 10 ? 'rgba(170,218,255,.24)' : 'rgba(123,160,255,.16)';
-      ctx.fillRect(Math.round(drop.x), Math.round(drop.y), 1, Math.round(drop.speed));
-      drop.y += drop.speed;
-      if (drop.y > canvas.height) {
-        drop.y = -drop.speed;
-        drop.x = Math.random() * canvas.width;
-      }
-    }
-  }
-  function sync() {
-    clearInterval(timer);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (visible && !document.hidden && !prefersReducedMotion()) timer = setInterval(draw, 50);
-  }
-  new ResizeObserver(resize).observe(canvas);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }).observe(canvas);
-  new MutationObserver(sync).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
-  document.addEventListener('visibilitychange', sync);
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', sync);
 }
 
 function scrollReveal() { refreshSurfaceMotion(); }
@@ -3671,10 +3610,26 @@ function applyTheme(theme) {
   button.setAttribute('aria-pressed', String(theme === 'light'));
   if (cmEditor) cmEditor.setOption('theme', theme === 'light' ? 'default' : 'material-darker');
 }
-function toggleTheme() {
-  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  applyTheme(theme);
+let pendingTheme = null;
+function toggleTheme(event) {
+  const root = document.documentElement;
+  const theme = (pendingTheme || root.dataset.theme) === 'light' ? 'dark' : 'light';
   try { localStorage.setItem('cyberedu_theme', theme); } catch {}
+  if (prefersReducedMotion() || currentView === 'hub' || !document.startViewTransition) {
+    applyTheme(theme);
+    return;
+  }
+  const rect = document.getElementById('theme-toggle').getBoundingClientRect();
+  const x = event?.detail ? event.clientX : rect.x + rect.width/2;
+  const y = event?.detail ? event.clientY : rect.y + rect.height/2;
+  const radius = Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  root.style.setProperty('--iris-center', x+'px '+y+'px');
+  root.style.setProperty('--iris-radius', radius+'px');
+  pendingTheme = theme;
+  document.startViewTransition(() => {
+    applyTheme(theme);
+    if (pendingTheme === theme) pendingTheme = null;
+  });
 }
 function initTheme() {
   applyTheme(document.documentElement.dataset.theme || 'dark');
@@ -5791,7 +5746,6 @@ async function initApp() {
     initSelectionToolbar();
     initNavigationMenu();
     applyFontSize(getSavedFontSize());
-    initCityRain();
     initSurfaceMotion();
   } catch(e) { console.error('Init error:', e); }
   // Route based on URL hash if present, otherwise default to home

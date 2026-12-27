@@ -1,9 +1,9 @@
 // Keep each deployment's shell and previously opened lessons available offline.
 const scope = self.registration.scope;
 const prefix = 'cyberedu:' + scope + ':';
-const version = prefix + 'night-city-1';
+const version = prefix + 'night-city-2';
 const shell = ['index.html', 'cyberedu.html', 'style.css', 'content.js', 'progress.js',
-  'i18n.js', 'script.js', 'flags-hash.js', 'favicon.svg', 'manifest.json',
+  'i18n.js', 'motion.js', 'script.js', 'flags-hash.js', 'favicon.svg', 'manifest.json',
   'assets/night-city.webp', 'assets/subjects.webp',
   'assets/fonts/chakra-petch-latin.woff2', 'assets/fonts/zcool-qingke-ui.woff2', 'assets/fonts/jetbrains-mono-latin.woff2',
   'training/login-sample.log', 'training/capture.pcap', 'training/landscape.png',
